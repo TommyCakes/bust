@@ -171,32 +171,45 @@ SP.RAKE=buildSp(40,58,({R,P,E,L})=>{
   E(20,54,9,3,"g");E(20,54,6,1.6,"G")});
 Object.assign(SPSC,{CHIPS:1,DIE:1,CIGAR:1,BANDIT:1,WIDOW:1,RAKE:1});
 
-/* ---------- The Gambler (original card-sharp, posable) ---------- */
-function gamblerSp(pose,f){return buildSp(60,56,({R,E,P,L})=>{
-  const bust=pose==="bust",win=pose==="win",hurt=pose==="hurt",atkP=pose==="attack";
-  const by=pose==="idle"?(f%6<3?0:1):bust?Math.min(f,3)*2:0,lean=hurt?-2:bust?1:0,X=8+lean,sway=pose==="idle"?[0,0,1,1,0,-1][f%6]:hurt?2:0;
-  const ly=37;
-  if(bust&&f>=2){R(X+4,ly+5+by-2,6,8,"S");R(X+13,ly+7,6,6,"S");R(X+3,ly+11,8,4,"W");R(X+12,ly+11,9,4,"W")}
-  else{R(X+5,ly,5,13,"S");R(X+14,ly,5,13,"S");R(X+5,ly,1,13,"M");R(X+4,ly+12,7,4,"W");R(X+13,ly+12,8,4,"W");R(X+4,ly+12,7,1,"w");R(X+13,ly+12,8,1,"w");P(X+3,ly+14,"g");P(X+12,ly+14,"g")}
-  const cy=20+by;
-  R(X,cy,24,19,"M");R(X-1,cy,26,3,"M");R(X-1,cy,26,1,"L");R(X+sway,cy+12,4,12,"M");R(X+20+sway,cy+12,4,12,"M");R(X+1,cy,1,19,"S");R(X+3,cy+1,1,17,"L");
-  R(X+8,cy,8,14,"C");R(X+8,cy,1,14,"c");R(X+9,cy,6,4,"R");R(X+10,cy+4,4,2,"R");P(X+11,cy+1,"y");
-  [[6,cy+4],[6,cy+8],[17,cy+4],[17,cy+8]].forEach(([a,b])=>P(X+a,b,"g"));
-  R(X+5,cy+13,14,2,"g");R(X+11,cy+13,2,2,"G");
-  const hy=(bust?10+by:9+by),hx=X+12+(bust?2:0);
-  E(hx,hy+5,6,6,"K");R(hx+3,hy+2,3,9,"k");R(hx-6,hy+1,4,5,"O");
-  if(bust){L(hx+1,hy+5,hx+3,hy+5,"O")}else{R(hx+2,hy+4,1,2,"O");P(hx+2,hy+3,"y")}
-  L(hx,hy+8,hx+3,hy+8,"k");R(hx-2,hy+9,5,1,"k");
-  const hatY=(win&&f>=1&&f<=2)?hy-4:hy-3;
-  R(hx-14,hatY+5,29,2,"S");R(hx-14,hatY+5,29,1,"M");P(hx-15,hatY+4,"S");P(hx+15,hatY+4,"S");R(hx-7,hatY-4,15,9,"S");R(hx-6,hatY-4,13,1,"M");R(hx-7,hatY+2,15,2,"g");R(hx-7,hatY+2,15,1,"G");
-  R(hx+4,hatY-7,5,8,"C");R(hx+4,hatY-7,5,1,"B");P(hx+6,hatY-5,"R");R(hx+5,hatY-4,3,1,"R");P(hx+6,hatY-3,"R");
-  R(X,cy+1,4,10,"S");R(X,cy+10,3,3,"K");
-  if(atkP){const ext=[4,9,12,12,8][f]||8,ay=cy+3-(f===1?1:0);R(X+18,ay,ext,4,"M");R(X+18,ay,ext,1,"L");R(X+18+ext,ay,3,3,"K");R(X+20+ext,ay-1,6,2,"g");R(X+24+ext,ay-1,2,1,"c");
-    if(f===2){R(X+27+ext,ay-3,3,6,"y");R(X+26+ext,ay-2,5,4,"G");P(X+31+ext,ay-1,"y")}
-    if(f===3){R(X+30+ext,ay-4,4,6,"C");P(X+31+ext,ay-2,"R");R(X+30+ext,ay-4,4,1,"B")}}
-  else if(win){const up=[0,1,1,0][f];if(up){R(X+18,cy-6,4,8,"M");R(X+18,cy-6,4,1,"L");R(X+17,cy-9,4,3,"K")}else{R(X+19,cy+1,4,10,"M");R(X+19,cy+10,3,3,"K")}}
-  else if(hurt){R(X+19,cy-2,4,8,"M");R(X+20,cy-5,3,3,"K")}
-  else{R(X+19,cy+1,4,10,"M");R(X+19,cy+1,1,10,"L");R(X+19,cy+10,3,3,"K");if(!bust){R(X+20,cy+13,2,3,"g");P(X+21,cy+16,"c")}}
+/* ---------- The Gambler: a spectral skeleton cowboy (original, posable) ---------- */
+function gamblerSp(pose,f){return buildSp(62,62,({R,E,P,L})=>{
+  const bust=pose==="bust",win=pose==="win",hurt=pose==="hurt",atkP=pose==="attack",idle=pose==="idle";
+  const fl=idle?[0,0,1,1,1,0][f%6]:0,sink=bust?[0,2,4,6][f]:0,X=10+(hurt?-2:0),by=fl+sink,tilt=hurt?-1:0;
+  // ghost wisps (legs fade into smoke)
+  const wph=idle?f:atkP?f*2:0;
+  for(let y=40;y<61;y++){const fade=(y-40)/21;for(let x=X+5;x<X+23;x++){const wav=Math.sin((y*0.55)+(x*0.35)+wph*0.9);
+      if(wav>fade*1.6-0.4&&((x+y+wph)%(y>52?3:2)===0||y<45))P(x,y+sink*0,y<46?"L":y<53?"c":"M")}}
+  for(const [sx0,len] of [[X+7,18],[X+13,21],[X+19,16]])for(let y=0;y<len;y++){const xx=sx0+Math.round(Math.sin((y+wph*2)*0.4)*1.6);if(y%3!==2)P(xx,40+y,y<8?"B":"c")}
+  // serape / poncho with stripes and fringe
+  const py0=22+by;
+  for(let y=0;y<18;y++){const half=7+Math.floor(y*0.42),l=X+14-half,r=X+14+half;
+    for(let x=l;x<=r;x++){let k="R";const row=y;if(row===6||row===12)k="C";else if(row===7||row===13)k="G";else if(row===9)k=(x%4<2)?"S":"R";
+      if(x>=r-1&&k==="R")k="W";if(x<=l+1&&k==="R")k="w";P(x,py0+y,k)}}
+  for(let x=X+6;x<=X+22;x+=2){P(x,py0+18,x%4===2?"C":"R");P(x,py0+19,"R")}
+  R(X+11,py0,7,2,"S");R(X+12,py0,5,1,"M");
+  // skull
+  const hx=X+14+(bust?1:0),hy=12+by+(bust&&f>=2?2:0)+tilt;
+  E(hx,hy,7,6.6,(x,y,d)=>{const dx=x+.5-hx,dy=y+.5-hy;if(d>.62&&dx>2)return"c";if(dx<-2&&dy<-1&&d<.75&&d>.35)return"B";return"C"});
+  R(hx-3,hy+5,8,3,"C");R(hx+3,hy+5,2,3,"c");
+  E(hx+2.5,hy,2.2,2.4,"O");E(hx-3.5,hy,1.8,2.2,"O");P(hx+2,hy-1,"y");P(hx+3,hy-1,"L");P(hx-4,hy-1,"L");
+  if(hurt){P(hx+2,hy-1,"R");P(hx+3,hy-1,"R")}
+  P(hx,hy+3,"O");P(hx+1,hy+3,"O");
+  const jaw=bust&&f>=2?2:0;R(hx-3,hy+5+jaw,8,1,"O");for(let i=-3;i<5;i+=2)P(hx+i,hy+6+jaw,"O");R(hx-3,hy+7+jaw,8,1,"c");
+  // hat
+  const hatY=hy-9-((win&&(f===1||f===2))?3:0)-(bust&&f>=3?-2:0);
+  R(hx-15,hatY+5,31,2,"k");R(hx-15,hatY+5,31,1,"K");P(hx-16,hatY+4,"k");P(hx-17,hatY+3,"k");P(hx+16,hatY+4,"k");P(hx+17,hatY+3,"k");R(hx-14,hatY+7,29,1,"W");
+  R(hx-7,hatY-3,15,8,"k");R(hx-7,hatY-3,15,1,"K");R(hx-1,hatY-3,3,2,"W");R(hx+5,hatY-2,3,7,"W");R(hx-7,hatY+2,15,2,"S");R(hx-7,hatY+2,15,1,"M");
+  R(hx+3,hatY-7,5,8,"C");R(hx+3,hatY-7,5,1,"B");R(hx+7,hatY-7,1,8,"c");P(hx+5,hatY-5,"R");R(hx+4,hatY-4,3,1,"R");P(hx+5,hatY-3,"R");
+  // back arm
+  R(X+2,py0+4,3,9,"R");R(X+2,py0+12,2,4,"C");R(X+1,py0+15,3,2,"c");
+  // front arm
+  const bone=(x0,y0,x1,y1)=>{L(x0,y0,x1,y1,"C");L(x0,y0+1,x1,y1+1,"c")};
+  if(atkP){const ay=py0+4-(f===3?2:0),ext=[6,12,14,14,10][f];R(X+22,ay-1,4,4,"R");bone(X+25,ay,X+25+ext,ay);R(X+26+ext,ay-1,3,3,"C");
+    R(X+28+ext,ay-2,7,2,"g");R(X+28+ext,ay-2,7,1,"G");R(X+33+ext,ay-2,2,1,"c");R(X+29+ext,ay,2,2,"g");
+    if(f===2){R(X+36+ext,ay-4,3,6,"y");R(X+35+ext,ay-3,5,4,"G");P(X+40+ext,ay-2,"y");P(X+39+ext,ay-5,"G");P(X+39+ext,ay+1,"G")}}
+  else if(win){if(f===1||f===2){R(X+21,py0+1,4,3,"R");bone(X+24,py0+1,X+25,hatY+8);R(X+24,hatY+5,3,3,"C")}else{R(X+22,py0+4,3,8,"R");R(X+23,py0+11,2,4,"C");R(X+22,py0+14,3,2,"c")}}
+  else if(hurt){R(X+21,py0+1,4,3,"R");bone(X+24,py0+1,X+27,py0-4);R(X+26,py0-6,3,3,"C")}
+  else{R(X+22,py0+4,3,8,"R");R(X+23,py0+11,2,4,"C");R(X+22,py0+14,3,2,"c");if(!bust){R(X+23,py0+16,2,3,"g");P(X+24,py0+19,"c")}}
 })}
 const HERO={idle:[0,1,2,3,4,5].map(f=>gamblerSp("idle",f)),attack:[0,1,2,3,4].map(f=>gamblerSp("attack",f)),hurt:[0,1].map(f=>gamblerSp("hurt",f)),win:[0,1,2,3].map(f=>gamblerSp("win",f)),bust:[0,1,2,3].map(f=>gamblerSp("bust",f))};
 try{window.__bust={HERO,SP,spr,mk}}catch(e){}
@@ -248,14 +261,16 @@ function drawScene(){
     if(S.enemy&&S.enemy.boss){const open=((t/2600)%3)>.08;if(open){rect(sx,100,36,10,4,"R");rect(sx,210,36,10,4,"R");rect(sx,104,37,2,2,"y");rect(sx,214,37,2,2,"y")}}}
   const sh=(cx,w)=>{rect(sx,cx-w,131,w*2,2,"p");rect(sx,cx-w+4,133,w*2-8,1,"p")};
   let ho=0,eo=0,slash=null;
-  if(atk){const a=t-atk.t0,off=a<110?-10*(a/110):a<230?-10+190*((a-110)/120):a<470?180*(1-(a-230)/240):null;
-    if(off===null)atk=null;else{if(atk.who==="hero")ho=off;else eo=off;if(a>=225&&a<420)slash={who:atk.who,k:(a-225)/195}}}
+  let shot=null;
+  if(atk){const a=t-atk.t0;if(atk.who==="hero"){if(a>470)atk=null;else{ho=a>190&&a<300?-3*(1-(a-190)/110):0;if(a>=190&&a<330)shot=(a-190)/140;if(a>=330&&a<470)slash={who:"hero",k:(a-330)/140}}}
+    else{const off=a<110?-10*(a/110):a<230?-10+190*((a-110)/120):a<470?180*(1-(a-230)/240):null;if(off===null)atk=null;else{eo=off;if(a>=225&&a<420)slash={who:atk.who,k:(a-225)/195}}}}
   sh(32+Math.round(ho/2),12);if((S.hero||"gambler")==="gambler"){let set=HERO.idle,fi=reduce?0:((t/150)|0)%6;
     if(atk&&atk.who==="hero"){set=HERO.attack;fi=Math.min(4,Math.floor((t-atk.t0)/95))}
+    else if(S.heroPose==="laughedAt"){}
     else if(hitFx.hero>0){set=HERO.hurt;fi=((t/90)|0)%2}
     else if(S.heroPose==="win"&&t<S.poseUntil){set=HERO.win;fi=Math.min(3,Math.floor((t-S.poseT0)/220))}
     else if(S.heroPose==="bust"){set=HERO.bust;fi=Math.min(3,Math.floor((t-S.poseT0)/140))}
-    spr(sx,set[fi],12+Math.round(ho),133-56,1,false,hitFx.hero>0?"y":null)}else spr(sx,SP[HEROES[S.hero||"gambler"].sp],16+Math.round(ho),92,2,false,hitFx.hero>0?"y":null,y=>y<10&&bob?1:0);
+    spr(sx,set[fi],10+Math.round(ho),133-62,1,false,hitFx.hero>0?"y":null)}else spr(sx,SP[HEROES[S.hero||"gambler"].sp],16+Math.round(ho),92,2,false,hitFx.hero>0?"y":null,y=>y<10&&bob?1:0);
   let ecx=252;
   if(S.enemy&&(S.enemy.hp>0||t<(S.enemy.dying||0))){const e=S.enemy,r=SP[e.revealed?"HOUSE2":e.sp],esc=SPSC[e.revealed?"HOUSE2":e.sp]||2,w=r[0].length*esc,h=r.length*esc,ex=304-w+Math.round(knock)-Math.round(eo);ecx=ex+w/2;
     const dying=e.hp<=0,fall=dying?Math.min(1,1-((e.dying-t)/520)):0,top=132-h+(e.sp==="SLIME"&&!bob?2:0);
@@ -267,12 +282,15 @@ function drawScene(){
     if(dying){sx.save();sx.translate(0,Math.round(fall*fall*18))}
     sh(ex+w/2,e.boss?18:12);
     if(e.sp==="SLIME")spr(sx,r,ex,132-h+(bob?0:2),2,true,hitFx.en>0?"y":null);
-    else spr(sx,r,ex,132-h,esc,true,hitFx.en>0?"y":null,y=>y<(e.boss?15:10)*(2/esc)&&!bob?1:0);
+    else{const laugh=S.laughUntil&&t<S.laughUntil;spr(sx,r,ex+(laugh?Math.round(Math.sin(t/35)):0),132-h+(laugh?Math.round(Math.abs(Math.sin(t/70))*-3):0),esc,true,hitFx.en>0?"y":null,y=>laugh?(y<(e.boss?15:10)*(2/esc)?Math.round(Math.sin(t/45)*1.5):0):(y<(e.boss?15:10)*(2/esc)&&!bob?1:0))}
     if(dying)sx.restore()}
   {const dr=S.dread||0;
     if(dr>=55&&!reduce){const ph=(t%16000)/16000;if(ph<.55){const hxp=Math.round(-30+ph/.55*380),r=SP.HOUSE;for(let y=0;y<12;y++)for(let i=0;i<24;i++)if(r[y][i]!==".")rect(sx,hxp+i,45+y,1,1,"O");if(((t/700)|0)%6){rect(sx,hxp+8,51,2,1,"R");rect(sx,hxp+14,51,2,1,"R")}}}
-    if(dr>=75){const c=dr>=100?"R":"c";[[22,100],[48,100]].forEach(([px,py])=>{const X=px+Math.round(ho);for(let y=0;y<py;y+=1)rect(sx,X+Math.round(Math.sin((t/700)+y*.05)),y,1,1,c)});if(S.puppet)rect(sx,14+Math.round(ho),5,36,2,"g")}}
-  if(S.dread>0){const hy=Math.round(4+(72-4)*Math.min(1,S.dread/100)),hx=32+Math.round(ho)+Math.round(Math.sin(t/650)*2);for(let y=0;y<hy;y++)rect(sx,hx,y,1,1,S.dread>=75?"R":"c");rect(sx,hx-1,hy,3,1,S.dread>=75?"R":"c")}
+    if(dr>=75){const c=dr>=100?"R":"c";[[13,88],[34,88]].forEach(([px,py])=>{const X=px+Math.round(ho);for(let y=0;y<py;y+=1)rect(sx,X+Math.round(Math.sin((t/700)+y*.05)),y,1,1,c)});if(S.puppet)rect(sx,14+Math.round(ho),5,36,2,"g")}}
+  if(S.dread>0){const hy=Math.round(4+(72-4)*Math.min(1,S.dread/100)),hx=34+Math.round(ho)+Math.round(Math.sin(t/650)*2);for(let y=0;y<hy;y++)rect(sx,hx,y,1,1,S.dread>=75?"R":"c");rect(sx,hx-1,hy,3,1,S.dread>=75?"R":"c")}
+  if(shot!==null){const x0=72,y0=95,x1=ecx,y1=104,px=Math.round(x0+(x1-x0)*shot),py=Math.round(y0+(y1-y0)*shot-Math.sin(shot*Math.PI)*8),sp=((t/40)|0)%4;
+    for(let k=1;k<5;k++)rect(sx,px-k*6,py+Math.round(Math.sin((shot-k*.03)*Math.PI)*k),2,1,k<3?"y":"c");
+    if(sp%2===0){rect(sx,px-2,py-3,5,7,"O");rect(sx,px-1,py-2,3,5,"C");rect(sx,px,py-1,1,2,"R")}else{rect(sx,px-1,py-3,3,7,"O");rect(sx,px,py-2,1,5,"C")}}
   if(slash){const cx=slash.who==="hero"?ecx:32,cy=110,n=Math.floor(slash.k*30);
     for(let s=Math.max(0,n-12);s<Math.min(n,30);s++){const px=cx-15+s,py=cy-16+Math.round(s*1.1);rect(sx,px,py,2,1,s>n-4?"y":"G")}}
   if((S.dread||0)>=75&&!reduce&&(t%3400)<90){const y0=30+(((t/3400)|0)*37)%110;sx.drawImage(scene,0,y0,320,5,3,y0,320,5)}
@@ -489,7 +507,9 @@ function floater(txt,who,color){if(who==="mid")return centre(()=>floatNow(txt,wh
 function floatNow(txt,who,color){const f=document.createElement("div");f.className="float";f.textContent=txt;f.style.color=color;
   f.style.left=(scene.offsetLeft+scene.offsetWidth*(who==="en"?.9:who==="mid"?.5:.1))+"px";f.style.top=(scene.offsetTop+scene.offsetHeight*(.3+Math.random()*.12))+"px";$("stage").appendChild(f);setTimeout(()=>f.remove(),1150)}
 const stage=$("stage");
-function attack(who){if(reduce)return Promise.resolve();atk={who,t0:performance.now()};sfx.swing();return new Promise(r=>setTimeout(r,230))}
+function houseLaugh(){S.laughUntil=performance.now()+1800;setTimeout(()=>floater("HA! HA! HA!","en","#f2c45a"),150);
+  [0,180,360,560].forEach((d,i)=>setTimeout(()=>{tone(320-i*40,.14,"sawtooth",-60,.05);tone(160-i*20,.14,"square",-30,.03)},d));setTimeout(()=>log(`${$("log").innerHTML} <b>The House laughs.</b>`),700)}
+function attack(who){if(reduce)return Promise.resolve();atk={who,t0:performance.now()};if(who==="hero"){setTimeout(()=>{tone(1400,.05,"square",-900,.05);sfx.swing()},190)}else sfx.swing();return new Promise(r=>setTimeout(r,who==="hero"?330:230))}
 function shake(l){if(!SET.shake||reduce)return;stage.classList.remove("sh1","sh2","sh3");void stage.offsetWidth;stage.classList.add("sh"+l)}
 function flash(col,a=.35){if(!SET.flash)return;const f=$("fx");f.style.background=col;f.style.setProperty("--a",a);f.classList.remove("go");void f.offsetWidth;f.classList.add("go")}
 function vig(){if(!SET.flash)return;const v=$("vig");v.classList.remove("go");void v.offsetWidth;v.classList.add("go")}
@@ -533,7 +553,7 @@ async function resolve(){
   S.phase="done";S.reveal=true;
   let msg="";const slack=S.slack?"The strings go slack. ":"";S.slack=false;
   if(p>21){
-    S.busts=(S.busts||0)+1;S.heroPose="bust";S.poseT0=performance.now();let dmg=enemyAtk()+(p-21);if(S.hero==="witch")dmg=Math.ceil(dmg/2);dmg+=S.bet||0;sfx.bust();addDread(25);
+    S.busts=(S.busts||0)+1;S.heroPose="bust";S.poseT0=performance.now();if(e.key==="house")houseLaugh();let dmg=enemyAtk()+(p-21);if(S.hero==="witch")dmg=Math.ceil(dmg/2);dmg+=S.bet||0;sfx.bust();addDread(25);
     if(has("tower")){jig("tower");dmgEnemy(dmg,"gold");msg=`<b>Bust on ${p}</b>, but The Tower falls on ${e.n} for <b>${dmg}</b>.`}
     else{dmgHero(dmg);msg=`<b>Bust on ${p}!</b> You take <b>${dmg}</b> (${enemyAtk()} hit + ${p-21} over${S.bet?` + ${S.bet} staked`:""}${S.hero==="witch"?", halved by the Moon":""}).`;coach("bust","#risk","Busting hurts: you take the enemy's hit plus every point you went over 21. Keep an eye on the bust risk.")}
   }else{
