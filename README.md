@@ -16,5 +16,6 @@ Rebuild: `cat src/head.html src/game.js > index.html`
 - Music: LOST by Makoto Hiramatsu (CC BY 4.0); Unsettling Victory by Clement Panchout (CC BY 4.0)
 - Sound: Tabletop Games SFX Pack by JDSherbert; Retro Menu Sound Effects by NSFRL (CC0)
 - Playing cards: Pixel Playing Cards by Art_Bickles, https://art-bickles.itch.io/playing-cards
-- The Gambler, the casino puppets and The House's mask: original pixel art drawn in code
+- The Gambler: repainted as a skeleton from the "8-Bit Heroes2) Gunner" demo by Sagak Art (Pururu), https://sagak-art-pururu.itch.io/8bitheroes2-gunner (modification allowed by its licence)
+- The Card Sharp, the casino puppets and The House's mask: original pixel art drawn in code
 - Third-party assets keep their own licences and are not covered by any licence for this repo's code.

@@ -329,7 +329,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .deckgrid .dcard:hover,.deckgrid .dcard:focus-visible,.deckgrid button:hover,.deckgrid button:focus-visible{transform:translateY(-8px);border-color:var(--gold)}
 .deckgrid .used:hover,.deckgrid .used:focus-visible{opacity:.75}
 .cinfo{position:sticky;bottom:0;width:100%;margin:0!important;max-width:none!important;padding:12px 16px;background:rgba(13,10,28,.97);box-shadow:0 0 0 2px #b9832f;color:var(--cream)!important;text-align:left;min-height:3.2em}.cinfo b{color:var(--gold)}.cinfo .up{color:#ff9fb8}.cinfo .st{color:var(--lilac)}
-.picks.one{grid-template-columns:minmax(0,440px);justify-content:center}
+.picks.one{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}@media (max-width:640px){.picks.one{grid-template-columns:minmax(0,1fr)}}
 .titlerow{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,40px)}.titlemask{width:clamp(80px,17vh,160px);height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
 .maskdrop{position:absolute;left:50%;top:0;z-index:6;width:24cqw;translate:-50% -115%;pointer-events:none;animation:maskdrop 3.4s cubic-bezier(.3,1.15,.5,1) forwards;transform-origin:50% -40%}
 .maskdrop canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 14px 24px rgba(0,0,0,.7))}
@@ -391,7 +391,7 @@ const UPG={gilded:{n:"Gilded",d:"+3 gold when it's in a winning hand."},heavy:{n
  glass:{n:"Glass",d:"×2 mult. 1 in 4 chance to shatter after a win."},wild:{n:"Wild",d:"Counts as whatever value gets you closest to 21."}};
 const HEROES={
  gambler:{n:"The Gambler",sp:"HERO",hp:36,suits:["cup","sword"],d:"Sees the enemy's face-down card. Starting deck: A to 10 of Hearts (heal when you win) and Spades (+4 chips). 36 HP."},
- magician:{n:"The Magician",sp:"MAGICIAN",hp:32,suits:["sword","wand"],d:"Starts with a random joker. Starting deck: A to 10 of Spades (+4 chips) and Clubs (burn 4, even on a loss). 32 HP."},
+ magician:{n:"The Card Sharp",sp:"MAGICIAN",hp:32,suits:["sword","wand"],d:"Starts with a random joker. Starting deck: A to 10 of Spades (+4 chips) and Clubs (burn 4, even on a loss). 32 HP."},
  witch:{n:"The Moon Witch",sp:"WITCH",hp:34,suits:["cup","coin"],d:"Half damage when busting; Hearts heal 1 extra. Starting deck: A to 10 of Hearts (heal when you win) and Diamonds (+3 gold). 34 HP."}};
 const FOES={
  slime:{n:"Chip Stack",sp:"CHIPS",stand:15,skill:"Sticky",d:"glues one of your cards into your next hand"},
@@ -560,6 +560,40 @@ function gamblerSp(pose,f){return buildSp(62,62,({R,E,P,L})=>{
   else if(hurt){R(X+21,py0+1,4,3,"R");bone(X+24,py0+1,X+27,py0-4);R(X+26,py0-6,3,3,"C")}
   else{R(X+22,py0+4,3,8,"R");R(X+23,py0+11,2,4,"C");R(X+22,py0+14,3,2,"c");if(!bust){R(X+23,py0+16,2,3,"g");P(X+24,py0+19,"c")}}
 })}
+/* The Card Sharp: original purple gunslinger (posable) */
+function sharpSp(pose,f){return buildSp(60,56,({R,E,P,L})=>{
+  const bust=pose==="bust",win=pose==="win",hurt=pose==="hurt",atkP=pose==="attack";
+  const by=pose==="idle"?(f%6<3?0:1):bust?Math.min(f,3)*2:0,lean=hurt?-2:bust?1:0,X=8+lean,sway=pose==="idle"?[0,0,1,1,0,-1][f%6]:hurt?2:0;
+  const ly=37;
+  if(bust&&f>=2){R(X+4,ly+5+by-2,6,8,"S");R(X+13,ly+7,6,6,"S");R(X+3,ly+11,8,4,"W");R(X+12,ly+11,9,4,"W")}
+  else{R(X+5,ly,5,13,"S");R(X+14,ly,5,13,"S");R(X+5,ly,1,13,"M");R(X+4,ly+12,7,4,"W");R(X+13,ly+12,8,4,"W");R(X+4,ly+12,7,1,"w");R(X+13,ly+12,8,1,"w");P(X+3,ly+14,"g");P(X+12,ly+14,"g")}
+  const cy=20+by;
+  R(X,cy,24,19,"M");R(X-1,cy,26,3,"M");R(X-1,cy,26,1,"L");R(X+sway,cy+12,4,12,"M");R(X+20+sway,cy+12,4,12,"M");R(X+1,cy,1,19,"S");R(X+3,cy+1,1,17,"L");
+  R(X+8,cy,8,14,"C");R(X+8,cy,1,14,"c");R(X+9,cy,6,4,"R");R(X+10,cy+4,4,2,"R");P(X+11,cy+1,"y");
+  [[6,cy+4],[6,cy+8],[17,cy+4],[17,cy+8]].forEach(([a,b])=>P(X+a,b,"g"));
+  R(X+5,cy+13,14,2,"g");R(X+11,cy+13,2,2,"G");
+  const hy=(bust?10+by:9+by),hx=X+12+(bust?2:0);
+  E(hx,hy+5,6,6,"K");R(hx+3,hy+2,3,9,"k");R(hx-6,hy+1,4,5,"O");
+  if(bust){L(hx+1,hy+5,hx+3,hy+5,"O")}else{R(hx+2,hy+4,1,2,"O");P(hx+2,hy+3,"y")}
+  L(hx,hy+8,hx+3,hy+8,"k");R(hx-2,hy+9,5,1,"k");
+  const hatY=(win&&f>=1&&f<=2)?hy-4:hy-3;
+  R(hx-14,hatY+5,29,2,"S");R(hx-14,hatY+5,29,1,"M");P(hx-15,hatY+4,"S");P(hx+15,hatY+4,"S");R(hx-7,hatY-4,15,9,"S");R(hx-6,hatY-4,13,1,"M");R(hx-7,hatY+2,15,2,"g");R(hx-7,hatY+2,15,1,"G");
+  R(hx+4,hatY-7,5,8,"C");R(hx+4,hatY-7,5,1,"B");P(hx+6,hatY-5,"R");R(hx+5,hatY-4,3,1,"R");P(hx+6,hatY-3,"R");
+  R(X,cy+1,4,10,"S");R(X,cy+10,3,3,"K");
+  if(atkP){const ext=[4,9,12,12,8][f]||8,ay=cy+3-(f===1?1:0);R(X+18,ay,ext,4,"M");R(X+18,ay,ext,1,"L");R(X+18+ext,ay,3,3,"K");R(X+20+ext,ay-1,6,2,"g");R(X+24+ext,ay-1,2,1,"c");
+    if(f===2){R(X+27+ext,ay-3,3,6,"y");R(X+26+ext,ay-2,5,4,"G");P(X+31+ext,ay-1,"y")}
+    if(f===3){R(X+30+ext,ay-4,4,6,"C");P(X+31+ext,ay-2,"R");R(X+30+ext,ay-4,4,1,"B")}}
+  else if(win){const up=[0,1,1,0][f];if(up){R(X+18,cy-6,4,8,"M");R(X+18,cy-6,4,1,"L");R(X+17,cy-9,4,3,"K")}else{R(X+19,cy+1,4,10,"M");R(X+19,cy+10,3,3,"K")}}
+  else if(hurt){R(X+19,cy-2,4,8,"M");R(X+20,cy-5,3,3,"K")}
+  else{R(X+19,cy+1,4,10,"M");R(X+19,cy+1,1,10,"L");R(X+19,cy+10,3,3,"K");if(!bust){R(X+20,cy+13,2,3,"g");P(X+21,cy+16,"c")}}
+})}
+const SHARP={idle:[0,1,2,3,4,5].map(f=>sharpSp("idle",f)),attack:[0,1,2,3,4].map(f=>sharpSp("attack",f)),hurt:[0,1].map(f=>sharpSp("hurt",f)),win:[0,1,2,3].map(f=>sharpSp("win",f)),bust:[0,1,2,3].map(f=>sharpSp("bust",f))};
+function sharpCanvas(){const r=SHARP.idle[0],c=mk(r[0].length,r.length);spr(c.getContext("2d"),r,0,0);return c}
+/* The Gambler sprite: "8-Bit Heroes2) Gunner" demo idle frames by Sagak Art (Pururu), repainted as a skeleton (modification allowed by its licence) */
+const SKEL=new Image(),SKW=32,SKH=59;let SKHIT=null;SKEL.onload=()=>{const c=mk(SKEL.width,SKEL.height),x=c.getContext("2d");x.drawImage(SKEL,0,0);x.globalCompositeOperation="source-atop";x.fillStyle="#fff0b8";x.fillRect(0,0,c.width,c.height);SKHIT=c;try{if(!scr.hidden&&scr.querySelector(".titlemask"))showTitle()}catch(e){}};SKEL.src="data:image/png;base64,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";
+function skelCanvas(){const c=mk(SKW,SKH),x=c.getContext("2d");if(SKEL.complete&&SKEL.naturalWidth){x.drawImage(SKEL,0,0,SKW,SKH,0,0,SKW,SKH);x.drawImage(SKEL,0,SKH,SKW,SKH,0,0,SKW,SKH)}return c}
+function burst(x,y,n,cols,spd=1,up=0){if(reduce)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(.03+Math.random()*.09)*spd;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up,g:.00025,life:500+Math.random()*600,col:pickOne(cols),sz:Math.random()<.35?2:1})}}
+function punch(s=1.035){if(reduce||!SET.shake)return;scene.animate([{transform:`scale(${s})`},{transform:"scale(1)"}],{duration:180,easing:"cubic-bezier(.2,.8,.3,1)"})}
 const HERO={idle:[0,1,2,3,4,5].map(f=>gamblerSp("idle",f)),attack:[0,1,2,3,4].map(f=>gamblerSp("attack",f)),hurt:[0,1].map(f=>gamblerSp("hurt",f)),win:[0,1,2,3].map(f=>gamblerSp("win",f)),bust:[0,1,2,3].map(f=>gamblerSp("bust",f))};
 try{window.__bust={HERO,SP,spr,mk}}catch(e){}
 function heroCanvas(){const r=HERO.idle[0],c=mk(r[0].length,r.length);spr(c.getContext("2d"),r,0,0);return c}
@@ -596,7 +630,7 @@ const rotStage=()=>{if(S.devRot!=null)return S.devRot;const r=(S.fight||0)+(S.as
 let flickerUntil=0;
 const STARS=[[40,30],[92,22],[210,26],[268,36],[300,20],[18,60],[126,64],[240,58],[170,74]];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-let bob=0,bobT=0,hitFx={hero:0,en:0},knock=0,frozenUntil=0,parts=[],last=0,atk=null;
+let ecxLast=252,bob=0,bobT=0,hitFx={hero:0,en:0},knock=0,frozenUntil=0,parts=[],last=0,atk=null;
 const mote=init=>({x:Math.random()*320,y:init?14+Math.random()*86:100,vx:(Math.random()-.5)*.004,vy:-(.003+Math.random()*.005),life:1e12,col:Math.random()<.5?"y":"c",mote:true});
 if(!reduce)for(let i=0;i<16;i++)parts.push(mote(true));
 function burst(x,y,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*.2,vy:-Math.random()*.24-.04,g:.0006,life:1300+Math.random()*700,col:pickOne(["R","C","G","C","R","y"]),sz:Math.random()<.4?2:1})}
@@ -613,15 +647,25 @@ function drawScene(){
   let shot=null;
   if(atk){const a=t-atk.t0;if(atk.who==="hero"){if(a>470)atk=null;else{ho=a>190&&a<300?-3*(1-(a-190)/110):0;if(a>=190&&a<330)shot=(a-190)/140;if(a>=330&&a<470)slash={who:"hero",k:(a-330)/140}}}
     else{const off=a<110?-10*(a/110):a<230?-10+190*((a-110)/120):a<470?180*(1-(a-230)/240):null;if(off===null)atk=null;else{eo=off;if(a>=225&&a<420)slash={who:atk.who,k:(a-225)/195}}}}
-  sh(32+Math.round(ho/2),12);if((S.hero||"gambler")==="gambler"){let set=HERO.idle,fi=reduce?0:((t/150)|0)%6;
-    if(atk&&atk.who==="hero"){set=HERO.attack;fi=Math.min(4,Math.floor((t-atk.t0)/95))}
-    else if(S.heroPose==="laughedAt"){}
-    else if(hitFx.hero>0){set=HERO.hurt;fi=((t/90)|0)%2}
-    else if(S.heroPose==="win"&&t<S.poseUntil){set=HERO.win;fi=Math.min(3,Math.floor((t-S.poseT0)/220))}
-    else if(S.heroPose==="bust"){set=HERO.bust;fi=Math.min(3,Math.floor((t-S.poseT0)/140))}
-    spr(sx,set[fi],10+Math.round(ho),133-62,1,false,hitFx.hero>0?"y":null)}else spr(sx,SP[HEROES[S.hero||"gambler"].sp],16+Math.round(ho),92,2,false,hitFx.hero>0?"y":null,y=>y<10&&bob?1:0);
-  let ecx=252;
-  if(S.enemy&&(S.enemy.hp>0||t<(S.enemy.dying||0))){const e=S.enemy,r=SP[e.revealed?"HOUSE2":e.sp],esc=SPSC[e.revealed?"HOUSE2":e.sp]||2,w=r[0].length*esc,h=r.length*esc,ex=304-w+Math.round(knock)-Math.round(eo);ecx=ex+w/2;
+  sh(32+Math.round(ho/2),12);if(S.hero==="magician"){let set=SHARP.idle,fi=reduce?0:((t/150)|0)%6;
+    if(atk&&atk.who==="hero"){set=SHARP.attack;fi=Math.min(4,Math.floor((t-atk.t0)/95))}
+    else if(hitFx.hero>0){set=SHARP.hurt;fi=((t/90)|0)%2}
+    else if(S.heroPose==="win"&&t<S.poseUntil){set=SHARP.win;fi=Math.min(3,Math.floor((t-S.poseT0)/220))}
+    else if(S.heroPose==="bust"){set=SHARP.bust;fi=Math.min(3,Math.floor((t-S.poseT0)/140))}
+    const k=S.heroPose==="win"&&t<S.poseUntil?t-S.poseT0:9999,hop=k<700?Math.round(Math.abs(Math.sin(k/700*Math.PI*2))*6):0;
+    if(k<9999){if(!S.landed1&&k>350){S.landed1=1;burst(36,133,6,["c","S","B"],.6)}if(!S.landed2&&k>700){S.landed2=1;burst(36,133,8,["c","S","B"],.7)}}
+    spr(sx,set[fi],10+Math.round(ho)-(hitFx.hero>0?2:0),133-56-hop,1,false,hitFx.hero>0?"y":null)}
+  else if((S.hero||"gambler")==="gambler"&&SKEL.complete&&SKEL.naturalWidth){const img=hitFx.hero>0&&SKHIT?SKHIT:SKEL,fi=reduce?0:((t/140)|0)%6;let bx=16+Math.round(ho),byy=133-SKH,hatDy=0,hatDx=0,rot=0;
+    if(hitFx.hero>0)bx-=2;
+    if(S.heroPose==="win"&&t<S.poseUntil){const k=t-S.poseT0,hop=k<700?Math.abs(Math.sin(k/700*Math.PI*2)):0;byy-=Math.round(hop*7);
+      if(k<900){const h=k/900;hatDy=-Math.round(Math.sin(h*Math.PI)*22);rot=h*Math.PI*2}
+      if(!S.landed1&&k>350){S.landed1=1;burst(bx+16,133,6,["c","S","B"],.6)}if(!S.landed2&&k>700){S.landed2=1;burst(bx+16,133,8,["c","S","B"],.7)}}
+    else if(S.heroPose==="bust"){const k=t-S.poseT0;byy+=2;hatDy=3;bx+=k<500?Math.round(Math.sin(k/22)):0}
+    sx.drawImage(img,fi*SKW,0,SKW,SKH,bx,byy,SKW,SKH);
+    if(rot){sx.save();sx.translate(bx+16,byy+8+hatDy);sx.rotate(rot);sx.drawImage(img,fi*SKW,SKH,SKW,15,-16,-8,SKW,15);sx.restore()}else sx.drawImage(img,fi*SKW,SKH,SKW,15,bx+hatDx,byy+hatDy,SKW,15);
+    if(atk&&atk.who==="hero"){const a=t-atk.t0;if(a>180&&a<260){rect(sx,bx+30,byy+39,4,3,"y");rect(sx,bx+33,byy+38,3,5,"G");rect(sx,bx+36,byy+40,2,1,"y")}}}else spr(sx,SP[HEROES[S.hero||"gambler"].sp],16+Math.round(ho),92,2,false,hitFx.hero>0?"y":null,y=>y<10&&bob?1:0);
+  let ecx=252;ecxLast=ecxLast||252;
+  if(S.enemy&&(S.enemy.hp>0||t<(S.enemy.dying||0))){const e=S.enemy,r=SP[e.revealed?"HOUSE2":e.sp],esc=SPSC[e.revealed?"HOUSE2":e.sp]||2,w=r[0].length*esc,h=r.length*esc,ex=304-w+Math.round(knock)-Math.round(eo);ecx=ex+w/2;ecxLast=ecx;
     const dying=e.hp<=0,fall=dying?Math.min(1,1-((e.dying-t)/520)):0,top=132-h+(e.sp==="SLIME"&&!bob?2:0);
     {const sway=Math.round(Math.sin(t/800)*2)-Math.round(eo*.5),cbx=ex+w/2+sway,cby=dying?-20:6,col="c";
       const pts=e.sp==="SLIME"?[[ex+5,top+16],[ex+w-5,top+16]]:[[ex+4,top+Math.round(h*.62)],[ex+w/2,top+1],[ex+w-4,top+Math.round(h*.62)]];
@@ -635,9 +679,9 @@ function drawScene(){
     if(dying)sx.restore()}
   {const dr=S.dread||0;
     if(dr>=55&&!reduce){const ph=(t%16000)/16000;if(ph<.55){const hxp=Math.round(-30+ph/.55*380),r=SP.HOUSE;for(let y=0;y<12;y++)for(let i=0;i<24;i++)if(r[y][i]!==".")rect(sx,hxp+i,45+y,1,1,"O");if(((t/700)|0)%6){rect(sx,hxp+8,51,2,1,"R");rect(sx,hxp+14,51,2,1,"R")}}}
-    if(dr>=75){const c=dr>=100?"R":"c";[[13,88],[34,88]].forEach(([px,py])=>{const X=px+Math.round(ho);for(let y=0;y<py;y+=1)rect(sx,X+Math.round(Math.sin((t/700)+y*.05)),y,1,1,c)});if(S.puppet)rect(sx,14+Math.round(ho),5,36,2,"g")}}
-  if(S.dread>0){const hy=Math.round(4+(72-4)*Math.min(1,S.dread/100)),hx=34+Math.round(ho)+Math.round(Math.sin(t/650)*2);for(let y=0;y<hy;y++)rect(sx,hx,y,1,1,S.dread>=75?"R":"c");rect(sx,hx-1,hy,3,1,S.dread>=75?"R":"c")}
-  if(shot!==null){const x0=72,y0=95,x1=ecx,y1=104,px=Math.round(x0+(x1-x0)*shot),py=Math.round(y0+(y1-y0)*shot-Math.sin(shot*Math.PI)*8),sp=((t/40)|0)%4;
+    if(dr>=75){const c=dr>=100?"R":"c";[[22,116],[44,116]].forEach(([px,py])=>{const X=px+Math.round(ho);for(let y=0;y<py;y+=1)rect(sx,X+Math.round(Math.sin((t/700)+y*.05)),y,1,1,c)});if(S.puppet)rect(sx,14+Math.round(ho),5,36,2,"g")}}
+  if(S.dread>0){const hy=Math.round(4+(72-4)*Math.min(1,S.dread/100)),hx=32+Math.round(ho)+Math.round(Math.sin(t/650)*2);for(let y=0;y<hy;y++)rect(sx,hx,y,1,1,S.dread>=75?"R":"c");rect(sx,hx-1,hy,3,1,S.dread>=75?"R":"c")}
+  if(shot!==null){const x0=50,y0=99,x1=ecx,y1=104,px=Math.round(x0+(x1-x0)*shot),py=Math.round(y0+(y1-y0)*shot-Math.sin(shot*Math.PI)*8),sp=((t/40)|0)%4;
     for(let k=1;k<5;k++)rect(sx,px-k*6,py+Math.round(Math.sin((shot-k*.03)*Math.PI)*k),2,1,k<3?"y":"c");
     if(sp%2===0){rect(sx,px-2,py-3,5,7,"O");rect(sx,px-1,py-2,3,5,"C");rect(sx,px,py-1,1,2,"R")}else{rect(sx,px-1,py-3,3,7,"O");rect(sx,px,py-2,1,5,"C")}}
   if(slash){const cx=slash.who==="hero"?ecx:32,cy=110,n=Math.floor(slash.k*30);
@@ -803,7 +847,7 @@ function newHand(){
   const keep=S.stick&&S.cards.includes(S.stick)?S.stick:null;S.stick=null;
   S.disc.push(...S.hand.filter(c=>c!==keep));S.hand=keep?[keep]:[];
   while(S.hand.length<2){const c=drawP();if(!c)break;S.hand.push(c)}
-  skipping=false;S.heroPose=null;S.dHand=[drawE(),drawE()];S.puppetHand=false;S.wheelUsed=false;S.phase="player";S.reveal=false;S.scattered=false;S.fogOpen=false;S.glued=keep;S.bet=0;S.hitThisHand=false;
+  skipping=false;S.heroPose=null;S.laughUntil=0;S.dHand=[drawE(),drawE()];S.puppetHand=false;S.wheelUsed=false;S.phase="player";S.reveal=false;S.scattered=false;S.fogOpen=false;S.glued=keep;S.bet=0;S.hitThisHand=false;
   if(S.enemy.key==="bandit"){S.reels=[0,1,2].map(()=>Math.random()<.42?"7":pickOne(["cherry","bar","bell","cherry"]));const sv=S.reels.filter(r=>r==="7").length,ch=S.reels.filter(r=>r==="cherry").length;
     setTimeout(()=>{floater(S.reels.map(r=>r==="7"?"7":r.toUpperCase()).join(" "),"mid",sv>=2?"#f2c45a":"#e4ddf2");sfxPlay("dice",.6);if(sv===3)shake(2);if(ch>=2){S.enemy.hp=Math.min(S.enemy.max,S.enemy.hp+10);floater("+10","en","#7ee0a0");render()}},250);setTimeout(()=>showRule(3000),300)}
   if(S.enemy.key==="widow"){S.wheel=Math.random()<.5?"red":"black";setTimeout(()=>{floater(S.wheel.toUpperCase(),"mid",S.wheel==="red"?"#e0507a":"#c9b9d8");sfxPlay("dice",.5)},250);setTimeout(()=>showRule(3000),300)}
@@ -883,14 +927,14 @@ async function puppetPlay(){S.phase="puppet";S.puppets=(S.puppets||0)+1;render()
 function maskSlip(){const e=S.enemy;if(e.key!=="house"||e.revealed||e.hp<=0||e.hp>e.max/2)return;e.revealed=true;e.atk+=2;applyDecay();
   setTimeout(()=>{flash("#e0507a",.5);shake(3);stamp("THE MASK SLIPS","#e0507a");tone(70,1.2,"sawtooth",-20,.08);buzz([80,60,200]);log("<b>The House's mask slips.</b> Something underneath is grinning. It now hits for "+e.atk+".")},420)}
 function dmgEnemy(n,col){S.enemy.hp=Math.max(0,S.enemy.hp-n);maskSlip();const stop=reduce?0:Math.min(160,40+n/3);frozenUntil=performance.now()+stop;sfx.hit();
-  setTimeout(()=>{hitFx.en=220;knock=Math.min(14,4+n/20);floater("-"+n,"en",col==="gold"?"#f2c45a":"#f3ead6");shake(n>=150?3:n>=60?2:1)},stop)}
+  setTimeout(()=>{hitFx.en=220;knock=Math.min(14,4+n/20);burst(ecxLast,108,Math.min(24,6+n/8),col==="gold"?["G","y","g"]:["C","y","R","B"],1.2+Math.min(1.5,n/120));punch(1.02+Math.min(.04,n/4000));floater("-"+n,"en",col==="gold"?"#f2c45a":"#f3ead6");shake(n>=150?3:n>=60?2:1)},stop)}
 function deathFx(){const e=S.enemy,r=SP[e.sp],cx=304-r[0].length,cy=132-r.length;e.dying=performance.now()+520;tone(1800,.08,"triangle",-1200,.05);setTimeout(()=>tone(1500,.08,"triangle",-1100,.05),70);
   setTimeout(()=>{burst(cx,cy+16,e.boss?80:44);flash("#fff0b8",.25);shake(2);sfx.chord();coinFly(8)},260)}
 function coinFly(n){const st=stage.getBoundingClientRect(),gd=$("gold").getBoundingClientRect(),x0=st.left+st.width*.9,y0=st.top+st.height*.6;
   for(let i=0;i<n;i++){const c=document.createElement("div");c.className="coin";c.innerHTML=CHIP;c.style.left=x0+"px";c.style.top=y0+"px";document.body.appendChild(c);
     setTimeout(()=>{c.style.transform=`translate(${gd.left-x0}px,${gd.top-y0}px) scale(.6)`;c.style.opacity=".5"},30+i*70);
     setTimeout(()=>{c.remove();sfx.coin();popEl($("gold"))},640+i*70)}}
-function dmgHero(n){if(S.god){floater("0","hero","#b4a8d8");return}S.hp=Math.max(0,S.hp-n);hitFx.hero=220;floater("-"+n,"hero","#e0507a");sfx.hit();shake(n>=10?3:2);vig();buzz(60)}
+function dmgHero(n){if(S.god){floater("0","hero","#b4a8d8");return}S.hp=Math.max(0,S.hp-n);hitFx.hero=220;burst(32,104,8+Math.min(12,n),["R","W","c"],1.1);punch(1.025);floater("-"+n,"hero","#e0507a");sfx.hit();shake(n>=10?3:2);vig();buzz(60)}
 function heal(n){if(n<=0)return;S.hp=Math.min(S.maxHp,S.hp+n);floater("+"+n,"hero","#7fd3b5")}
 
 async function resolve(){
@@ -909,7 +953,7 @@ async function resolve(){
     const burn=cnt("wand")*4,dBust=d>e.limit,win=dBust||p>d,tie=p===d&&!dBust;
     if(win){
       const sc=score(S.hand);S.phase="scoring";addDread(p===21?-25:-12);render();
-      await runTally(sc,burn);endTally();bigResult("win");S.heroPose="win";S.poseT0=performance.now();S.poseUntil=S.poseT0+1600;await wait(300);S.phase="done";if(sc.sun)S.sunUsed=true;
+      await runTally(sc,burn);endTally();bigResult("win");S.heroPose="win";S.poseT0=performance.now();S.poseUntil=S.poseT0+1600;S.landed1=S.landed2=0;burst(32,70,26,["R","G","C","y","L"],1.4,.08);await wait(300);S.phase="done";if(sc.sun)S.sunUsed=true;
       const dmg=sc.total;
       await attack("hero");dmgEnemy(dmg+burn);sfx.win();
       if(e.key==="rake"&&e.hp>0){const cand=S.hand.filter(c=>c.s!=="blight");if(cand.length){const hi=cand.reduce((a,c)=>val(c)>=val(a)?c:a);S.raked.add(hi.id);setTimeout(()=>floater("Raked","en","#c9b9d8"),500);msg+=`The rake drags your ${cardName(hi)} off the table for the rest of the fight. `}}coach("score","#proj","Damage is chips × mult, paid out on the reels. Your total gives the chips; patterns like pairs, flushes, runs and exact 21 add mult. This line previews what your hand would hit for.");
@@ -1052,7 +1096,7 @@ function showTitle(){music("menu");
   <p class="howto">Get closer to 21 than the puppet. Win the hand and you hit it; bust or lose and it hits you. Every puppet bends one rule, so read the marquee first.<br><b>H</b> hit · <b>S</b> stand · <b>B</b> blood bet · <b>Space</b> next hand · <b>R</b> rules</p><div id="titleRules"></div>
   ${best?`<span class="k">Best: ${best} enemies broken</span>`:""}<span class="sample">v0.1 · casino in limbo · numbers are first-pass and will change</span>`);
   {const m=maskArt();m.className="titlemask";m.setAttribute("role","img");m.setAttribute("aria-label","The House's porcelain mask");$("tmask").replaceWith(m)}
-  const p=$("picks"),h=HEROES.gambler;p.appendChild(pickBtn(heroCanvas(),"gun","Take a seat: "+h.n,h.d,()=>newRun("gambler",false)));
+  const p=$("picks"),h=HEROES.gambler;p.appendChild(pickBtn(skelCanvas(),"gun",h.n,h.d,()=>newRun("gambler",false)));{const m=HEROES.magician;p.appendChild(pickBtn(sharpCanvas(),"gun",m.n,m.d,()=>newRun("magician",false)))}
   $("titleRules").appendChild(textBtn("House rules",()=>showRules(showTitle),"btn alt leave"));
 }
 function maskArt(){const W=48,H=62,c=mk(W,H),x=c.getContext("2d"),cx=24;
@@ -1192,7 +1236,7 @@ function lesson(){const b=S.busts||0,l=S.shortLosses||0,pp=S.puppets||0;
 function gameOver(){S.over=true;saveBest();music("over");
   show(`<h1 class="threat">BUSTED</h1><p>${S.enemy.n} takes everything on floor ${S.fight+1}. One more run?</p><p class="lesson"><b>The House notes:</b> ${lesson()}</p>${stats()}<div class="picks" id="picks"></div>`);
   const p=$("picks");
-  p.appendChild(pickBtn(heroCanvas(),"gun","Same hero","Straight back in.",()=>newRun(S.hero,false)));
+  p.appendChild(pickBtn(S.hero==="magician"?sharpCanvas():skelCanvas(),"gun","Same hero","Straight back in.",()=>newRun(S.hero,false)));
   p.appendChild(pickBtn(maskArt(),"sp","Title screen","Leave the table for now.",showTitle));
 }
 
@@ -1201,7 +1245,7 @@ $("betBtn").onclick=()=>{if($("betBtn").disabled)return;const opts=[0,3,6].filte
 function showCredits(){show(`<h2>Credits</h2><div class="cred">
   <p><b>Music</b><br>LOST by Makoto Hiramatsu, CC BY 4.0, <a href="https://makotohiramatsu.itch.io/" target="_blank" rel="noopener">makotohiramatsu.itch.io</a><br>Unsettling Victory by Clement Panchout, CC BY 4.0, <a href="https://clement-panchout.itch.io/" target="_blank" rel="noopener">clement-panchout.itch.io</a></p>
   <p><b>Sound effects</b><br>Tabletop Games SFX Pack by JDSherbert, <a href="https://jdsherbert.itch.io/tabletop-games-sfx-pack" target="_blank" rel="noopener">jdsherbert.itch.io</a><br>Retro Menu Sound Effects by NSFRL (Taylor Nickens), CC0</p>
-  <p><b>Art</b><br>Playing cards: Pixel Playing Cards by Art_Bickles, <a href="https://art-bickles.itch.io/playing-cards" target="_blank" rel="noopener">art-bickles.itch.io</a></p></div>`);
+  <p><b>Art</b><br>Playing cards: Pixel Playing Cards by Art_Bickles, <a href="https://art-bickles.itch.io/playing-cards" target="_blank" rel="noopener">art-bickles.itch.io</a><br>The Gambler: repainted from 8-Bit Heroes2) Gunner (demo) by Sagak Art (Pururu), <a href="https://sagak-art-pururu.itch.io/8bitheroes2-gunner" target="_blank" rel="noopener">sagak-art-pururu.itch.io</a></p></div>`);
   scr.querySelector(".panel").appendChild(escBtn("Back",showSettings,"btn alt leave"))}
 function showSettings(){const row=(k,l)=>`<button type="button" class="btn alt leave" data-k="${k}" aria-pressed="${SET[k]}">${l}: ${SET[k]?"On":"Off"}</button>`;
   show(`<h2>Settings</h2><div style="display:flex;flex-direction:column;gap:12px;align-items:center">${row("shake","Screen shake")}${row("flash","Flashes")}${row("fast","Fast mode")}<button type="button" class="btn alt leave" id="sndT" aria-pressed="${!muted}">Sound: ${muted?"Off":"On"}</button><button type="button" class="btn alt leave" id="tutT" aria-pressed="${TUT.on}">Tutorial tips: ${TUT.on?"On":"Off"}</button>

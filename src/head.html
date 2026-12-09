@@ -329,7 +329,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .deckgrid .dcard:hover,.deckgrid .dcard:focus-visible,.deckgrid button:hover,.deckgrid button:focus-visible{transform:translateY(-8px);border-color:var(--gold)}
 .deckgrid .used:hover,.deckgrid .used:focus-visible{opacity:.75}
 .cinfo{position:sticky;bottom:0;width:100%;margin:0!important;max-width:none!important;padding:12px 16px;background:rgba(13,10,28,.97);box-shadow:0 0 0 2px #b9832f;color:var(--cream)!important;text-align:left;min-height:3.2em}.cinfo b{color:var(--gold)}.cinfo .up{color:#ff9fb8}.cinfo .st{color:var(--lilac)}
-.picks.one{grid-template-columns:minmax(0,440px);justify-content:center}
+.picks.one{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}@media (max-width:640px){.picks.one{grid-template-columns:minmax(0,1fr)}}
 .titlerow{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,40px)}.titlemask{width:clamp(80px,17vh,160px);height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
 .maskdrop{position:absolute;left:50%;top:0;z-index:6;width:24cqw;translate:-50% -115%;pointer-events:none;animation:maskdrop 3.4s cubic-bezier(.3,1.15,.5,1) forwards;transform-origin:50% -40%}
 .maskdrop canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 14px 24px rgba(0,0,0,.7))}
