@@ -22,6 +22,13 @@ button{font:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .k{font-family:Silkscreen,monospace;font-size:13px;color:var(--lilac)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#ctip{position:absolute;z-index:40;display:none;pointer-events:none;max-width:min(300px,40cqw);background:var(--deep);border:3px solid var(--gold);box-shadow:0 4px 0 #0008;padding:8px 11px;font-size:max(14px,1.05cqw);line-height:1.35;color:var(--cream);text-align:left}
+#ctip.on{display:block}#ctip b{color:var(--gold)}#ctip .up{color:#9fe0a0}#ctip .st,#ctip .dim{color:#c9b9d8}
+#dCards canvas,#pCards canvas{transition:scale .14s ease-out;cursor:help}
+#dCards canvas{transform-origin:50% 0}#pCards canvas{transform-origin:50% 100%}
+#dCards canvas:hover{scale:1.45;z-index:20!important;position:relative}#pCards canvas:hover{scale:1.25;z-index:20!important}
+.stage.foehov #scene{cursor:help}
+@media (prefers-reduced-motion:reduce){#dCards canvas,#pCards canvas{transition:none}}
 </style>
 </head>
 <body>
@@ -130,7 +137,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .btn.blood{background:#5a1830;color:var(--cream)}.btn.blood.on{background:var(--rose);color:var(--ink)}
 .btn:disabled{filter:saturate(.25) brightness(.62);cursor:not-allowed}
 .key{display:inline-flex;width:max(22px,1.9cqw);height:max(22px,1.9cqw);border-radius:50%;background:var(--ink);color:var(--cream);font-size:max(11px,.9cqw);align-items:center;justify-content:center;font-family:Silkscreen,monospace;flex:none}
-.pupl{font-size:.62em;line-height:1.1}#nextBtn{font-size:max(16px,1.55cqw)}.ctrl .btn.sm{font-size:max(13px,1.1cqw)}.ctrl .btn{white-space:nowrap;justify-content:flex-start;padding:0 max(10px,1cqw);gap:max(8px,.9cqw);text-align:left}.ctrl .key{width:max(30px,2.5cqw);height:max(24px,2cqw);border-radius:3px;font-size:max(10px,.78cqw)}.key.ghost{background:transparent}
+.pupl{font-size:.62em;line-height:1.1}
+.acts{display:flex;gap:max(4px,.4cqw)}
+.ctrl .btn.act{flex:1;min-height:max(36px,2.9cqw);font-size:max(12px,.92cqw);padding:0 max(4px,.35cqw);gap:max(4px,.35cqw);justify-content:center;background:var(--deep);color:#f3ead6;border:2px solid #b9832f;box-shadow:inset 0 0 0 2px var(--ink)}
+.ctrl .btn.act .key{width:max(18px,1.4cqw);height:max(18px,1.4cqw);font-size:max(10px,.7cqw)}
+.ctrl .btn.act:not(:disabled):hover{border-color:var(--gold);color:#fff0b8}
+.nerve{display:flex;align-items:center;gap:max(4px,.35cqw);margin-top:max(3px,.3cqw);font-family:Silkscreen,monospace;font-size:max(11px,.85cqw);color:#d9d0ea}
+.nerve i{width:max(7px,.6cqw);height:max(7px,.6cqw);background:#2a2150;transform:rotate(45deg);box-shadow:0 0 0 1px #b9832f}.nerve i.on{background:var(--gold);box-shadow:0 0 0 1px #fff0b8}#nextBtn{font-size:max(16px,1.55cqw)}.ctrl .btn.sm{font-size:max(13px,1.1cqw)}.ctrl .btn{white-space:nowrap;justify-content:flex-start;padding:0 max(10px,1cqw);gap:max(8px,.9cqw);text-align:left}.ctrl .key{width:max(30px,2.5cqw);height:max(24px,2cqw);border-radius:3px;font-size:max(10px,.78cqw)}.key.ghost{background:transparent}
 .log{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(25% + 6px);width:min(56%,820px);margin:0;padding:max(4px,.35cqw) max(12px,1.2cqw);text-align:center;font-size:max(13px,1.1cqw);line-height:1.3;color:#ece6f6;z-index:2;text-wrap:pretty;background:linear-gradient(90deg,transparent,rgba(13,10,28,.9) 12%,rgba(13,10,28,.9) 88%,transparent);border-top:1px solid rgba(185,131,47,.6);border-bottom:1px solid rgba(185,131,47,.6)}
 .log:empty{display:none}.log b{color:var(--cream)}
 .tally{position:absolute;left:50%;top:27%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.6cqw;z-index:4;pointer-events:none;animation:deal .2s ease-out}
@@ -221,7 +234,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   .rail{width:96px;top:15%;gap:5px}.herochip{padding:4px 6px}.jk canvas{width:22px}.gcap{display:none}.handzone{left:calc(1.2% + 102px);right:calc(1.6% + 124px);gap:5px;grid-template-columns:auto auto 1fr}.rail .herochip{order:0;margin-top:0}.railbtns{margin-top:auto}.handzone .gauge{width:58px}.hand.many canvas{margin-left:-24px}.hand.lots canvas{margin-left:-30px}.who{padding:4px 7px}.foeplate{top:13%}.foeplate .fc-info{width:80px}
   .handzone{gap:8px}.hand canvas{width:44px;margin-left:-14px}.peek canvas{width:26px}
   .who{min-width:64px}.who .v{font-size:22px}
-  .ctrl{width:118px;gap:5px}.btn{min-height:32px;font-size:13px;gap:4px;padding:0 4px;border-width:2px}.btn.sm{min-height:28px;font-size:11px}.key{width:16px;height:16px;font-size:9px}
+  .ctrl{width:128px;gap:5px}.ctrl .btn.act{font-size:11px;min-height:26px;padding:0 2px}.ctrl .btn.act .key{display:none}.nerve i{width:5px;height:5px}.btn{min-height:32px;font-size:13px;gap:4px;padding:0 4px;border-width:2px}.btn.sm{min-height:28px;font-size:11px}.key{width:16px;height:16px;font-size:9px}
   .log{font-size:11px;bottom:34%;width:48%}
   .dg{font-size:20px}.reels.pay .dg{font-size:26px}.rw small,.ticker{font-size:9px}
   .stamp{font-size:46px}.float{font-size:20px}
@@ -245,7 +258,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     </div>
     <p class="intent" id="intent"></p>
     <div class="rail">
-      <div class="herochip panel-dark"><b id="heroName">Hero</b><div class="hpx he"><svg class="emb" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#0d0a1c" d="M3 0h6v1h2v2h1v6h-1v2H9v1H3v-1H1V9H0V3h1V1h2z"/><path fill="#b9832f" d="M3 1h6v1h1v1h1v6h-1v1H9v1H3v-1H2V9H1V3h1V2h1z"/><path fill="#f2c45a" d="M3 1h6v1H3zM2 2h1v1H2z"/><path fill="#5a1830" d="M3 4h2v1h2V4h2v2H8v1H7v1H5V7H4V6H3z"/><path fill="#e0507a" d="M3 4h2v1H4v1H3zM7 4h2v1H7z"/></svg><div class="hpf"><div class="hp"><div class="g" id="heroGhost"></div><div class="f" id="heroBar"></div></div></div></div><span class="n" id="heroHp"></span></div>
+      <div class="herochip panel-dark"><b id="heroName">Hero</b><div class="hpx he"><svg class="emb" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#0d0a1c" d="M3 0h6v1h2v2h1v6h-1v2H9v1H3v-1H1V9H0V3h1V1h2z"/><path fill="#b9832f" d="M3 1h6v1h1v1h1v6h-1v1H9v1H3v-1H2V9H1V3h1V2h1z"/><path fill="#f2c45a" d="M3 1h6v1H3zM2 2h1v1H2z"/><path fill="#5a1830" d="M3 4h2v1h2V4h2v2H8v1H7v1H5V7H4V6H3z"/><path fill="#e0507a" d="M3 4h2v1H4v1H3zM7 4h2v1H7z"/></svg><div class="hpf"><div class="hp"><div class="g" id="heroGhost"></div><div class="f" id="heroBar"></div></div></div></div><span class="n" id="heroHp"></span><div class="nerve" id="nerve" role="img" aria-label="Nerve"></div></div>
       <div class="jokers" id="jokers" aria-label="Your jokers"></div>
       <div class="railbtns"><button class="icon" id="deckBtn" type="button">Deck</button><button class="icon" id="rulesBtn" type="button" title="House rules (R)">Rules</button></div>
     </div>
@@ -257,10 +270,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     </div>
     <p class="log" id="log" aria-live="polite"></p>
     <div class="ctrl">
+      <div class="acts" id="acts" role="group" aria-label="Actions (cost Nerve)"><button class="btn act" id="dblBtn" type="button" title="Double: 1 Nerve"><span class="key">D</span>Double</button><button class="btn act" id="splBtn" type="button" title="Split: 1 Nerve"><span class="key">P</span>Split</button><button class="btn act" id="yldBtn" type="button" title="Yield: 1 Nerve"><span class="key">Y</span>Yield</button></div>
       <button class="btn" id="hitBtn" type="button"><span class="key">H</span>HIT</button>
       <button class="btn alt" id="standBtn" type="button"><span class="key">S</span>STAND</button>
       <button class="btn sm blood" id="betBtn" type="button"><span class="key">B</span>Blood bet: none</button>
-      <button class="btn sm" id="wheelBtn" type="button" hidden><span class="key">D</span>Discard last card</button>
+      <button class="btn sm" id="wheelBtn" type="button" hidden><span class="key">X</span>Discard last card</button>
       <button class="btn" id="nextBtn" type="button" hidden><span class="key">Spc</span>NEXT HAND</button>
     </div>
   </div>
