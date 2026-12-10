@@ -763,6 +763,7 @@ function drawScene(){
     if(dr>=55&&!reduce){const ph=(t%16000)/16000;if(ph<.55){const hxp=Math.round(-30+ph/.55*380),r=SP.HOUSE;for(let y=0;y<12;y++)for(let i=0;i<24;i++)if(r[y][i]!==".")rect(sx,hxp+i,45+y,1,1,"O");if(((t/700)|0)%6){rect(sx,hxp+8,51,2,1,"R");rect(sx,hxp+14,51,2,1,"R")}}}
     if(dr>=75){const c=dr>=100?"R":"c";[[22,116],[44,116]].forEach(([px,py])=>{const X=px+Math.round(ho);for(let y=0;y<py;y+=1)rect(sx,X+Math.round(Math.sin((t/700)+y*.05)),y,1,1,c)});if(S.puppet)rect(sx,14+Math.round(ho),5,36,2,"g")}}
   if(S.dread>0){const hy=Math.round(4+(72-4)*Math.min(1,S.dread/100)),hx=32+Math.round(ho)+Math.round(Math.sin(t/650)*2);for(let y=0;y<hy;y++)rect(sx,hx,y,1,1,S.dread>=75?"R":"c");rect(sx,hx-1,hy,3,1,S.dread>=75?"R":"c")}
+  drawPile(t);
   if(eshot)drawEShot(eshot.kind,eshot.k,t);
   if(shot!==null){const x0=50,y0=99,x1=ecx,y1=104,px=Math.round(x0+(x1-x0)*shot),py=Math.round(y0+(y1-y0)*shot-Math.sin(shot*Math.PI)*8),sp=((t/40)|0)%4;
     for(let k=1;k<5;k++)rect(sx,px-k*6,py+Math.round(Math.sin((shot-k*.03)*Math.PI)*k),2,1,k<3?"y":"c");
@@ -910,7 +911,8 @@ async function runTally(sc,burn){
   await wait(step*3);
 }
 function endTally(){const T=$("tally");T.classList.add("out");setTimeout(()=>{T.hidden=true;T.classList.remove("out")},250);setTimeout(()=>stage.classList.remove("tallying"),reduce?300:1500)}
-function newRun(hero,keep){
+function newRun(){PILE.length=0;pileSeed=0;return newRun0.apply(null,arguments)}
+function newRun0(hero,keep){
   const asc=keep?S.asc+1:0;
   const cards=keep?S.cards:HEROES[hero].suits.flatMap(s=>RANKS.slice(0,10).map(r=>newCard(r,s)));
   S={hero,asc,cards,jokers:keep?[...S.jokers]:[],gold:keep?S.gold:5,maxHp:HEROES[hero].hp,hp:HEROES[hero].hp,fight:0,won:keep?S.won:0,removeCost:keep?S.removeCost:5,route:makeRoute(),node:0,
@@ -1051,6 +1053,16 @@ function maskSlip(){const e=S.enemy;if(e.key!=="house"||e.revealed||e.hp<=0||e.h
   setTimeout(()=>{flash("#e0507a",.5);shake(3);stamp("THE MASK SLIPS","#e0507a");tone(70,1.2,"sawtooth",-20,.08);buzz([80,60,200]);log("<b>The House's mask slips.</b> Something underneath is grinning. It now hits for "+e.atk+".")},420)}
 function dmgEnemy(n,col){S.enemy.hp=Math.max(0,S.enemy.hp-n);maskSlip();const stop=reduce?0:Math.min(160,40+n/3);frozenUntil=performance.now()+stop;sfx.hit();
   setTimeout(()=>{hitFx.en=220;knock=Math.min(14,4+n/20);burst(ecxLast,108,Math.min(24,6+n/8),col==="gold"?["G","y","g"]:["C","y","R","B"],1.2+Math.min(1.5,n/120));punch(1.02+Math.min(.04,n/4000));floater("-"+n,"en",col==="gold"?"#f2c45a":"#f3ead6");shake(n>=150?3:n>=60?2:1)},stop)}
+const PILE=[],PCOL=[["R","r","C"],["L","S","C"],["H","F","C"],["G","g","V"]];let pileSeed=0;
+function drawPile(t){if(!S.cards||!S.cards.length)return;const want=Math.min(30,Math.ceil((S.gold||0)/3));
+  while(PILE.length>want)PILE.pop();
+  while(PILE.length<want){const i=PILE.length,first=!pileSeed;PILE.push({c:PCOL[(i*7+3)%4][0]==="G"&&i%5?PCOL[i%3]:PCOL[(i*7+3)%4],land:first?0:t+(PILE.length-(PILE.lastLen||0))*70+380,from:first?null:[ecxLast-20+Math.random()*16,70+Math.random()*16]})}
+  pileSeed=1;PILE.lastLen=PILE.length;
+  PILE.forEach((p,i)=>{const col=Math.floor(i/8),row=i%8,x=58+col*9+(col%2?0:1),y=131-row*3-(col===1?1:0);
+    if(p.land&&t<p.land){const st=p.land-380,k=Math.max(0,(t-st)/380);if(k<=0||!p.from)return;const e=1-Math.pow(1-k,2),px=p.from[0]+(x-p.from[0])*e,py=p.from[1]+(y-p.from[1])*k-Math.sin(k*Math.PI)*34;
+      rect(sx,Math.round(px)-3,Math.round(py)-1,7,3,"O");rect(sx,Math.round(px)-2,Math.round(py),5,1,p.c[0]);return}
+    if(p.land&&!p.clink){p.clink=1;if(!reduce)tone(2600+row*120,.035,"triangle",-300,.025)}
+    rect(sx,x-3,y-1,8,4,"O");rect(sx,x-2,y,6,2,p.c[1]);rect(sx,x-2,y,6,1,p.c[0]);rect(sx,x,y,1,1,p.c[2]);rect(sx,x+2,y+1,1,1,p.c[2])})}
 function puppetMood(t){if(atk||reduce||S.phase!=="player"||!S.enemy||S.enemy.hp<=0)return 0;const p=pTotal(),d=S.dHand&&S.dHand[0]?val(S.dHand[0]):7;
   if(p>=17&&p<21)return 3+Math.sin(t/260)*1.2;            // leans in, hungry for a bust
   if(p>=19||p-d>=6)return -2+Math.sin(t/45)*1.4;           // flinches back, nervous
@@ -1154,7 +1166,7 @@ function cardsInto(el,list,animateLast,gone,fancy){el.innerHTML="";list.forEach(
   c.setAttribute("aria-label",cardName(cd));const last=animateLast&&i===list.length-1;
   if(last&&fancy&&!reduce&&c.animate){el.appendChild(c);drawAnim=flyIn(c,cd);return}
   if(last)c.classList.add(S.slowDeal?"slow":"deal");if(gone)c.classList.add("gone");el.appendChild(c)});
-  if(el.id==="pCards"){const n=el.children.length;[...el.children].forEach((c,i)=>{const o=i-(n-1)/2;c.style.rotate=(o*(n>4?4:6))+"deg";c.style.translate=`0 ${(o*o*.45).toFixed(2)}cqw`;c.style.zIndex=i})}}
+  if(el.id==="pCards"||el.id==="dCards"){const n=el.children.length,d=el.id==="dCards";[...el.children].forEach((c,i)=>{const o=i-(n-1)/2;c.style.rotate=(o*(d?(n>3?5:8):(n>4?4:6)))+"deg";c.style.translate=`${d?(o*-.6).toFixed(2):0}cqw ${(o*o*(d?.35:.45)).toFixed(2)}cqw`;c.style.zIndex=i;if(d)c.style.transformOrigin="50% 120%"})}}
 function sparks(x,y,col,n){for(let i=0;i<n;i++){const s=document.createElement("div");s.className="spark";s.style.setProperty("--c",col);s.style.left=x+"px";s.style.top=y+"px";document.body.appendChild(s);
   const a=Math.random()*Math.PI*2,d=30+Math.random()*50;s.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-20}px) scale(.2)`,opacity:0}],{duration:450+Math.random()*250,easing:"cubic-bezier(.2,.7,.4,1)"}).finished.then(()=>s.remove())}}
 async function flyIn(c,cd){
@@ -1169,7 +1181,9 @@ async function flyIn(c,cd){
   }catch(e){}
   face.clearRect(0,0,24,32);face.drawImage(faceImg,0,0);sfxPlay("flip",.6,1.2)||tone(900+S.hand.length*90,.05);
   const t=pTotal(),cls=cd.down?"glow-safe":t>21?"glow-hot":t>=18?"glow-warm":"glow-safe";c.classList.add(cls);
-  try{await c.animate([{transform:"translate(0,-14px) rotate(2deg) scaleX(0)"},{transform:"translate(0,-6px) rotate(0) scale(1.12,1.05)",offset:.6},{transform:"translate(0,0) scale(1)"}],{duration:170*slow,easing:"cubic-bezier(.3,1.6,.5,1)"}).finished}catch(e){}
+  const tt=pTotal(),k=cd.down?.1:tt>21?1:tt>=19?(tt-17)/4+.2:tt>=15?.35:.15;
+  try{await c.animate([{transform:"translate(0,-14px) rotate(2deg) scaleX(0)"},{transform:`translate(0,${-10-16*k}px) rotate(-1deg) scale(1.1)`,offset:.35},{transform:`translate(0,${2+2*k}px) rotate(0) scale(${1.1+.12*k},${.92-.1*k})`,offset:.7},{transform:"translate(0,0) scale(1)"}],{duration:(200+90*k)*slow,easing:"cubic-bezier(.5,0,.6,1)"}).finished}catch(e){}
+  if(k>.4&&c.parentElement&&!reduce){c.parentElement.animate([{transform:"translateY(0)"},{transform:`translateY(${3*k}px)`},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:220});const r=c.getBoundingClientRect();sparks(r.left+r.width*.2,r.bottom-6,"#f3ead6",4);sparks(r.right-r.width*.2,r.bottom-6,"#f3ead6",4)}
   if(c.isConnected){const r=c.getBoundingClientRect();sparks(r.left+r.width/2,r.top+r.height*.4,cls==="glow-hot"?"#e0507a":cls==="glow-warm"?"#f2c45a":"#e4ddf2",cls==="glow-safe"?6:12)}
   sfxPlay("impact",.5,1.3)||tone(140,.07,"square",-60,.04);
   setTimeout(()=>{c.classList.remove(cls,"landed")},500);
