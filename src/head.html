@@ -415,6 +415,17 @@ button,input,select{font-family:inherit}
 .hero1 .pick b,.who b,.btn{font-weight:700}
 @media (max-width:760px){.ctrl{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.stage{padding-bottom:4px}.handzone .gauge .lbl{bottom:-4px}}
 @media (pointer:coarse){.kbhint{display:none}}
+#pCards canvas.shatter{animation:shatter .55s ease-in forwards}
+@keyframes shatter{0%{filter:none}15%{filter:brightness(2) drop-shadow(0 0 8px #ff6b8a);transform:translateY(-6px) rotate(-4deg)}40%{clip-path:polygon(0 0,55% 0,40% 45%,70% 100%,0 100%)}100%{clip-path:polygon(0 0,55% 0,40% 45%,70% 100%,0 100%);transform:translateY(30px) rotate(14deg);opacity:.25;filter:grayscale(1)}}
+.maskflash{position:absolute;left:50%;top:44%;width:min(34%,320px);height:auto;transform:translate(-50%,-50%) scale(1.2);image-rendering:pixelated;z-index:35;pointer-events:none;animation:maskflash .42s steps(3) forwards;filter:drop-shadow(0 0 30px rgba(224,80,122,.8))}
+@keyframes maskflash{0%{opacity:0}20%{opacity:.95}60%{opacity:.8}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+.stage.heartbeat::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 90px rgba(224,80,122,.45);animation:hb .95s infinite}
+@keyframes hb{0%,100%{opacity:.25}12%{opacity:.85}28%{opacity:.35}40%{opacity:.7}}
+.offer.sold{display:flex;align-items:center;justify-content:center;opacity:.5;border-style:dashed!important;background:transparent!important;box-shadow:none!important;min-height:120px}
+.offer.sold b{font-family:Silkscreen,monospace;letter-spacing:.1em;color:var(--lilac);transform:rotate(-8deg)}
+@media (pointer:coarse){.ctrl .acts .btn{min-height:44px!important;font-size:15px}}
+.ctrl .acts .btn{min-height:max(36px,3.2cqw);font-size:max(14px,1.2cqw)}
+.panel>.leave[data-esc],.panel>.btn.leave:last-child{position:sticky;bottom:10px;z-index:3;box-shadow:0 6px 0 #0008,0 0 0 4px var(--ink)}
 </style>
   <div class="screen" id="screen"></div>
   <aside class="dev" id="dev" hidden aria-label="Dev menu"></aside>
