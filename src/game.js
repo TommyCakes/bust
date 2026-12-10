@@ -486,7 +486,7 @@ function toggleRule(){rulePinned=!rulePinned;if(rulePinned)showRule();else{clear
 function startFight(){
   const f=FLOORS[S.fight],key=S.route[S.fight],b=FOES[key],m=1+.25*S.asc;
   S.enemy={...b,key,mini:!!f.mini,boss:!!f.boss,hp:Math.round(f.hp*m),max:Math.round(f.hp*m),atk:Math.round(f.atk*m),limit:f.boss?25:f.mini?23:21,stand:b.stand,sleeve:key==="rogue"};
-  if(f.boss)setTimeout(maskDrop,250);setTimeout(()=>showRule(4000),f.boss?3400:400);S.nerve=3;S.sunUsed=false;S.stick=null;S.glued=null;S.rule=null;S.raked=new Set();S.reels=null;S.wheel=null;S.dread=Math.min(30,S.fight*6);S.puppet=false;music(f.boss?"boss":S.fight>=2?"battle2":"battle1");sfxPlay("shuffle",.7);S.pile=shuffle([...S.cards]);S.disc=[];S.hand=[];S.dHand=[];S.edeck=houseDeck();hideScreen();newHand();
+  if(f.boss)setTimeout(maskDrop,250);if(innerWidth>760)setTimeout(()=>showRule(4000),f.boss?3400:400);S.nerve=3;S.sunUsed=false;S.stick=null;S.glued=null;S.rule=null;S.raked=new Set();S.reels=null;S.wheel=null;S.dread=Math.min(30,S.fight*6);S.puppet=false;music(f.boss?"boss":S.fight>=2?"battle2":"battle1");sfxPlay("shuffle",.7);S.pile=shuffle([...S.cards]);S.disc=[];S.hand=[];S.dHand=[];S.edeck=houseDeck();hideScreen();newHand();
 }
 function newHand(){
   const keep=S.stick&&S.cards.includes(S.stick)?S.stick:null;S.stick=null;
@@ -496,7 +496,7 @@ function newHand(){
   if(S.enemy.key==="bandit"){S.reels=[0,1,2].map(()=>Math.random()<.42?"7":pickOne(["cherry","bar","bell","cherry"]));const sv=S.reels.filter(r=>r==="7").length,ch=S.reels.filter(r=>r==="cherry").length;
     setTimeout(()=>{floater(S.reels.map(r=>r==="7"?"7":r.toUpperCase()).join(" "),"mid",sv>=2?"#f2c45a":"#e4ddf2");sfxPlay("dice",.6);if(sv===3)shake(2);if(ch>=2){S.enemy.hp=Math.min(S.enemy.max,S.enemy.hp+10);floater("+10","en","#7ee0a0");render()}},250);setTimeout(()=>showRule(3000),300)}
   if(S.enemy.key==="widow"){S.wheel=Math.random()<.5?"red":"black";setTimeout(()=>{floater(S.wheel.toUpperCase(),"mid",S.wheel==="red"?"#e0507a":"#c9b9d8");sfxPlay("dice",.5)},250);setTimeout(()=>showRule(3000),300)}
-  if(S.enemy.key==="house"){S.rule=pickOne(RULES.filter(r=>r!==S.rule));setTimeout(()=>floater(S.rule.n,"mid","#f2c45a"),150);setTimeout(()=>showRule(3500),200)}
+  if(S.enemy.key==="house"){S.rule=pickOne(RULES.filter(r=>r!==S.rule));setTimeout(()=>floater(S.rule.n,"mid","#f2c45a"),150);if(innerWidth>760)setTimeout(()=>showRule(3500),200)}
   render();log(`Your move.`+(keep?` Your <b>${keep.r} of ${SUITNAME[keep.s]}</b> is stuck from last hand.`:""));
   if(S.handNo>=2)setTimeout(()=>coach("nerve","#acts","Spend Nerve on your first two cards: Double for ×2, Split a pair into two hands, or Yield to take half the hit. Exact 21 refunds a point."),9000);coach("goal",".handzone>.who","Get closer to 21 than the puppet without going over. Your total is here, and the line under it says if you're ahead or behind.");
   coach("hit","#hitBtn","Hit draws a card from your own deck. The bust risk under your total is your chance of going over.");
@@ -555,8 +555,9 @@ async function stand(){
 }
 function floater(txt,who,color){if(who==="mid")return centre(()=>floatNow(txt,who,color),750);floatNow(txt,who,color)}
 function floatNow(txt,who,color){const f=document.createElement("div");f.className="float";f.textContent=txt;f.style.color=color;
-  if(who==="hero"||who==="en"){const r=$(who==="hero"?"heroBar":"enBar").parentElement.getBoundingClientRect(),sr=stage.getBoundingClientRect();f.style.left=(r.left-sr.left+r.width*(who==="hero"?.55:.5))+"px";f.style.top=(r.top-sr.top-r.height*2.6)+"px";f.classList.add("onplate")}
-  else{f.style.left=(scene.offsetLeft+scene.offsetWidth*.5)+"px";f.style.top=(scene.offsetTop+scene.offsetHeight*(.3+Math.random()*.12))+"px"}$("stage").appendChild(f);setTimeout(()=>f.remove(),1150)}
+  {const sr=scene.getBoundingClientRect(),st=stage.getBoundingClientRect(),k=sr.width/320,j=sr.height/200;let px,py;
+    if(who==="en"&&ebox){px=(ebox.x+ebox.w/2)*k;py=(ebox.y+8)*j}else if(who==="hero"){px=40*k;py=58*j}else{px=160*k;py=(60+Math.random()*24)*j}
+    px+=sr.left-st.left;py+=sr.top-st.top;f.style.left=Math.max(70,Math.min(st.width-70,px))+"px";f.style.top=Math.max(20,py)+"px";f.classList.add("onplate")}$("stage").appendChild(f);setTimeout(()=>f.remove(),1150)}
 const stage=$("stage");
 function houseLaugh(){S.laughUntil=performance.now()+1800;setTimeout(()=>floater("HA! HA! HA!","en","#f2c45a"),150);
   [0,180,360,560].forEach((d,i)=>setTimeout(()=>{tone(320-i*40,.14,"sawtooth",-60,.05);tone(160-i*20,.14,"square",-30,.03)},d));setTimeout(()=>log(`${$("log").innerHTML} <b>The House laughs.</b>`),700)}
@@ -611,7 +612,7 @@ function dmgEnemy(n,col){S.enemy.hp=Math.max(0,S.enemy.hp-n);maskSlip();const st
 function deathFx(){const e=S.enemy,r=SP[e.sp],cx=304-r[0].length,cy=132-r.length;e.dying=performance.now()+1000;frozenUntil=performance.now()+(reduce?0:180);
   [95,190,285].forEach((d,i)=>setTimeout(()=>{tone(1900-i*250,.07,"triangle",-1200,.06);if(!reduce)shake(1)},d));
   setTimeout(()=>{burst(cx,cy+16,e.boss?80:44);flash("#fff0b8",.25);shake(2);sfx.chord();coinFly(8);if(!e.boss)stamp("STRINGS CUT","#f2c45a","win")},320);
-  if(!e.boss)setTimeout(()=>floater(`+10 gold · +${Math.min(8,S.maxHp-S.hp)} HP`,"mid","#f2c45a"),1500)}
+  if(!e.boss)setTimeout(()=>{floater(`+10 gold · +${Math.min(8,S.maxHp-S.hp)} HP`,"mid","#f2c45a");const g=$("gold");if(g){g.classList.remove("bump");void g.offsetWidth;g.classList.add("bump")}},1350)}
 function coinFly(n){const st=stage.getBoundingClientRect(),gd=$("gold").getBoundingClientRect(),x0=st.left+st.width*.9,y0=st.top+st.height*.6;
   for(let i=0;i<n;i++){const c=document.createElement("div");c.className="coin";c.innerHTML=CHIP;c.style.left=x0+"px";c.style.top=y0+"px";document.body.appendChild(c);
     setTimeout(()=>{c.style.transform=`translate(${gd.left-x0}px,${gd.top-y0}px) scale(.6)`;c.style.opacity=".5"},30+i*70);
@@ -781,7 +782,7 @@ const sortCards=a=>[...a].sort((x,y)=>SUITS.indexOf(x.s)-SUITS.indexOf(y.s)||RAN
 
 function showTitle(){music("menu");
   show(`<div class="titlerow"><span id="tmask"></span><h1 class="neon" aria-label="Bust">B<span class="fl">U</span>ST</h1></div><p>You came to at a card table in a casino that shouldn\'t exist. The House pulls every string here. Beat its puppets at blackjack, floor by floor, and maybe it lets you leave.</p><div class="picks one" id="picks"></div>
-  <p class="howto">Get closer to 21 than the puppet. Win the hand and you hit it; bust or lose and it hits you. Every puppet bends one rule, so read the marquee first.<br><b>H</b> hit · <b>S</b> stand · <b>B</b> blood bet · <b>Space</b> next hand · <b>R</b> rules</p><div id="titleRules"></div>
+  <p class="howto">Get closer to 21 than the puppet. Win the hand and you hit it; bust or lose and it hits you. Every puppet bends one rule, so read the marquee first.<span class="kbhint"><br><b>H</b> hit · <b>S</b> stand · <b>B</b> blood bet · <b>Space</b> next hand · <b>R</b> rules</span></p><div id="titleRules"></div>
   ${best?`<span class="k">Best: ${best} enemies broken</span>`:""}<span class="sample">v0.1 · casino in limbo · numbers are first-pass and will change</span>`);
   {const m=maskArt();m.className="titlemask";m.id="tmaskCv";m.setAttribute("role","img");m.setAttribute("aria-label","The House's porcelain mask");$("tmask").replaceWith(m)}
   const p=$("picks"),h=HEROES.gambler,hc=skelCanvas();hc.id="tHeroCv";p.classList.add("nobadge","hero1");{const pb=pickBtn(hc,"gun","Take a seat: "+h.n,h.d,()=>newRun("gambler",false));pb.insertAdjacentHTML("beforeend",`<em class="cta">Deal me in <span aria-hidden="true">→</span></em>`);p.appendChild(pb);setTimeout(()=>pb.focus({preventScroll:true}),50)}titleLoop();
@@ -1027,7 +1028,7 @@ function gpPoll(){const gp=[...(navigator.getGamepads?navigator.getGamepads():[]
 addEventListener("gamepadconnected",()=>{document.body.classList.add("pad");if(!gpOn){gpOn=true;gpPoll()}});
 addEventListener("keydown",()=>document.body.classList.remove("pad"),true);
 {const PADK={hitBtn:"A",standBtn:"B",betBtn:"X",nextBtn:"Y",dblBtn:"◀",splBtn:"▲",yldBtn:"▶",wheelBtn:"RB"};for(const id in PADK){const k=$(id)&&$(id).querySelector(".key");if(k)k.dataset.pad=PADK[id]}}
-addEventListener("keydown",ev=>{if(!scr.hidden||ev.metaKey||ev.ctrlKey)return;const k=ev.key.toLowerCase();if(document.querySelector(".coach")&&k!=="escape"&&k!=="enter"&&k!==" ")return;
+addEventListener("keydown",ev=>{if(!scr.hidden||ev.metaKey||ev.ctrlKey)return;const k=ev.key.toLowerCase();{const cb=document.querySelector(".coach .btn");if(cb&&k!=="escape"&&k!=="enter"&&k!==" "){if("hsdpyb".includes(k)&&k.length===1)cb.click();else return}}
   if(k==="h"||k==="arrowup"){ev.preventDefault();hit()}else if(k==="b"){$("betBtn").click()}else if(k==="s"||k==="arrowdown"){ev.preventDefault();stand()}
   else if((k===" "||k==="enter")&&trySkip()){ev.preventDefault()}else if(k==="x")discard();else if(k==="d")doubleDown();else if(k==="p")splitHand();else if(k==="y")yieldHand();else if(k==="r")$("rulesBtn").click();else if(k==="i")toggleRule();else if((k===" "||k==="enter")&&S.phase==="done"&&!$("nextBtn").hidden){ev.preventDefault();newHand()}});
 
@@ -1044,7 +1045,7 @@ function cardTip(cv){const cd=cv.__cd;if(!cd)return"";const dealer=!!cv.closest(
     const e=S.enemy;if(e&&e.key==="widow")t+=` <span class="st">Roulette Widow: matching colours hit harder.</span>`;return t}
   let st="";if(cd.cracked)st="This card broke the hand.";else if(cd.sticky)st="Stuck: glued here from last hand.";
   return cardInfo(cd,st).replace(" · worth","<br>Worth").replace(/\. <span/g,".<br><span")}
-function foeTip(){const e=S.enemy;if(!e)return"";const parts=intent(e).split(" · ");
+function foeTip(){const e=S.enemy;if(!e)return"";const parts=intent(e).split(" · ").filter((p,i)=>!(i>0&&stage.classList.contains("showrule")&&/:/.test(p)));
   return `<b>${e.n}</b> <span class="dim">${e.hp} / ${e.max} HP</span><br>`+parts.map(p=>p.charAt(0).toUpperCase()+p.slice(1)).map(p=>p.replace(/^(Boss|Mini-boss)$/,'<span class="st">$1</span>')).join("<br>")}
 stage.addEventListener("pointerover",ev=>{const cv=ev.target.closest&&ev.target.closest("#dCards canvas,#pCards canvas");if(!cv)return;tipFor=cv;const go=()=>{if(tipFor===cv)placeTip(cardTip(cv),cv.getBoundingClientRect(),!!cv.closest("#dCards"))};go();setTimeout(go,170)});
 stage.addEventListener("pointerout",ev=>{if(tipFor&&ev.target===tipFor)hideTip()});
