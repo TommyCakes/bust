@@ -54,6 +54,7 @@ const FOES={
  bandit:{n:"One-Armed Bandit",sp:"BANDIT",stand:18,skill:"Jackpot",d:"pulls its lever every hand: three 7s hit double, two 7s hit +3, two cherries heal it 10"},
  widow:{n:"Roulette Widow",sp:"WIDOW",stand:18,skill:"Red or black",d:"spins every hand: hold more of her colour and she hits +3, fewer and you get +2 mult"},
  rake:{n:"Croupier's Rake",sp:"RAKE",stand:18,skill:"The rake",d:"after you win a hand, rakes your highest card away for the rest of the fight"},
+ ghost:{n:"Your Last Run",sp:"GHOST",stand:17,skill:"Old habits",d:"plays the exact deck you finished your last run with"},
  house:{n:"The House",sp:"HOUSE",stand:21,skill:"House rules",d:"a new rule every hand, and it wins ties",ties:true}};
 const FLOORS=[{pool:["slime"],hp:55,atk:4},{pool:["rogue","dealer","fog"],hp:85,atk:5},{pool:["bandit"],hp:125,atk:7,mini:true},{pool:["widow","rake"],hp:120,atk:6},{pool:["house"],hp:230,atk:9,boss:true}];
 const RULES=[{k:"low",n:"Aces are low",d:"your Aces only count as 1"},{k:"royal",n:"Royal court",d:"your J, Q and K count as 5"},{k:"nosword",n:"Blunt blades",d:"Spades give no chips"},{k:"toll",n:"Toll",d:"every hit costs 1 HP"},{k:"lucky",n:"Lucky night",d:"+2 mult on every win"}];
@@ -231,6 +232,10 @@ let jackpotUntil=0;
 function punch(s=1.035){if(reduce||!SET.shake)return;scene.animate([{transform:`scale(${s})`},{transform:"scale(1)"}],{duration:180,easing:"cubic-bezier(.2,.8,.3,1)"})}
 const HERO={idle:[0,1,2,3,4,5].map(f=>gamblerSp("idle",f)),attack:[0,1,2,3,4].map(f=>gamblerSp("attack",f)),hurt:[0,1].map(f=>gamblerSp("hurt",f)),win:[0,1,2,3].map(f=>gamblerSp("win",f)),bust:[0,1,2,3].map(f=>gamblerSp("bust",f))};
 try{window.__bust={eb:()=>ebox,attack:(w)=>attack(w),HERO,SP,spr,mk,S:()=>S,R:()=>render(),newCard:(r,s)=>newCard(r,s)}}catch(e){}
+const GHOSTMAP={};function ghostRows(rows){return rows.map(r=>r.replace(/[^.]/g,ch=>{if(GHOSTMAP[ch])return GHOSTMAP[ch];const h=(PAL[ch]||"#888888").replace("#",""),v=(parseInt(h.slice(0,2),16)*.3+parseInt(h.slice(2,4),16)*.55+parseInt(h.slice(4,6),16)*.15)/255;return GHOSTMAP[ch]=v<.12?"p":v<.22?"a":v<.34?"M":v<.5?"L":v<.72?"d":"c"}))}
+SP.GHOST=ghostRows(HERO.idle[0]);SPSC.GHOST=1;
+function ghostCard(){const r=SP.GHOST,cols=r[0].split("").map((_,i)=>r.some(row=>row[i]!==".")),x0=cols.indexOf(true),x1=cols.lastIndexOf(true),rows=r.map(row=>row.slice(x0,x1+1)),top=rows.findIndex(row=>/[^.]/.test(row)),
+  body=rows.slice(top),H=body.length+2,W=Math.max(body[0].length,Math.ceil(H*32/59)),c=mk(W,H);spr(c.getContext("2d"),body,Math.floor((W-body[0].length)/2),1,1,true);return c}
 function heroCanvas(){const r=HERO.idle[0],c=mk(r[0].length,r.length);spr(c.getContext("2d"),r,0,0);return c}
 
 /* ---------- scene ---------- */
@@ -306,11 +311,16 @@ function drawScene(){
       if(!S.landed1&&k>350){S.landed1=1;burst(bx+16,133,6,["c","S","B"],.6)}if(!S.landed2&&k>700){S.landed2=1;burst(bx+16,133,8,["c","S","B"],.7)}}
     else if(S.heroPose==="bust"){const k=t-S.poseT0;byy+=2;hatDy=3;bx+=k<500?Math.round(Math.sin(k/22)):0}
     sx.drawImage(img,fi*SKW,0,SKW,SKH,bx,byy,SKW,SKH);
-    if(S.heroPose==="win"&&t<S.poseUntil&&S.hand.length){const k=t-S.poseT0,o=k<220?0:k<560?(k-220)/340:k<1250?1:Math.max(0,1-(k-1250)/300),e2=1-Math.pow(1-o,3);
-      if(o>0){const n=Math.min(6,S.hand.length),px0=bx+30,py0=byy+36;S.hand.slice(0,n).forEach((cd,i)=>{const a=(n===1?0:(i/(n-1)-.5))*1.2*e2+.35;sx.save();sx.translate(px0,py0);sx.rotate(a);
-        const red=cd.s==="cup"||cd.s==="coin",y0=-4-Math.round(10*e2);sx.fillStyle=PAL.O;sx.fillRect(-4,y0-1,8,11);sx.fillStyle=PAL.C;sx.fillRect(-3,y0,6,9);sx.fillStyle=PAL.c;sx.fillRect(-3,y0+8,6,1);
-        sx.fillStyle=red?PAL.R:PAL.O;sx.fillRect(-1,y0+3,2,2);sx.fillRect(-2,y0+1,1,1);sx.restore()});
-        if(o>=1&&!S.fanSpark){S.fanSpark=1;burst(px0,py0-20,10,["G","y","C"],.8,.05);tone(1568,.06,"triangle",0,.04);setTimeout(()=>tone(2093,.08,"triangle",0,.035),70)}}}
+    if(S.heroPose==="win"&&t<S.poseUntil&&S.hand.length&&!reduce){const k=t-S.poseT0,n=Math.min(6,S.hand.length),px0=bx+30,py0=byy+36,fo=k<100?0:Math.min(1,(k-100)/170),e2=1-Math.pow(1-fo,3);
+      const tx=ebox?ebox.x+ebox.w*.42:ecxLast,ty=ebox?ebox.y+ebox.h*.42:100;
+      const card=(cd,y0)=>{const red=cd.s==="cup"||cd.s==="coin";sx.fillStyle=PAL.O;sx.fillRect(-4,y0-1,8,11);sx.fillStyle=PAL.C;sx.fillRect(-3,y0,6,9);sx.fillStyle=PAL.c;sx.fillRect(-3,y0+8,6,1);sx.fillStyle=red?PAL.R:PAL.O;sx.fillRect(-1,y0+3,2,2);sx.fillRect(-2,y0+1,1,1)};
+      if(fo>0)S.hand.slice(0,n).forEach((cd,i)=>{const a0=(n===1?0:(i/(n-1)-.5))*1.2*e2+.35,y0=-4-Math.round(10*e2),st=290+i*55,q=Math.max(0,Math.min(1,(k-st)/280));
+        if(q>=1){if(!((S.fanHit||0)&(1<<i))){S.fanHit=(S.fanHit||0)|(1<<i);burst(tx+(i%3-1)*4,ty+((i*7)%9-4),7,["G","y","C","R"],.8);tone(1900-i*140,.04,"square",-700,.035);hitFx.en=Math.max(hitFx.en,60)}return}
+        if(q===0){sx.save();sx.translate(px0,py0);sx.rotate(a0);card(cd,y0);sx.restore();return}
+        const ex0=px0+Math.sin(a0)*(9-y0),ey0=py0-Math.cos(a0)*(9-y0),qe=q*q*(3-2*q),X=ex0+(tx-ex0)*qe,Y=ey0+(ty-ey0)*qe-Math.sin(q*Math.PI)*(16+i*3);
+        sx.save();sx.translate(Math.round(X),Math.round(Y));sx.rotate(a0+q*Math.PI*(5+i%2));card(cd,-5);sx.restore();
+        if(((t/40)|0)%2)rect(sx,Math.round(X-(tx-ex0)*.06),Math.round(Y+2),1,1,"y")});
+      if(k>=290&&!S.fanSpark){S.fanSpark=1;tone(900,.12,"sawtooth",900,.03);setTimeout(()=>tone(1300,.1,"sawtooth",700,.025),60)}}
     if(rot){sx.save();sx.translate(bx+16,byy+8+hatDy);sx.rotate(rot);sx.drawImage(img,fi*SKW,SKH,SKW,15,-16,-8,SKW,15);sx.restore()}else sx.drawImage(img,fi*SKW,SKH,SKW,15,bx+hatDx,byy+hatDy,SKW,15);
     if(atk&&atk.who==="hero"){const a=t-atk.t0;if(a>180&&a<260){rect(sx,bx+30,byy+39,4,3,"y");rect(sx,bx+33,byy+38,3,5,"G");rect(sx,bx+36,byy+40,2,1,"y")}}}else spr(sx,SP[HEROES[S.hero||"gambler"].sp],16+Math.round(ho),92,2,false,hitFx.hero>0?"y":null,y=>y<10&&bob?1:0);
   let ecx=252;ecxLast=ecxLast||252;
@@ -323,8 +333,8 @@ function drawScene(){
         for(let s=0;s<=lim;s++)rect(sx,Math.round(sxs+(px-sxs)*s/n),Math.round(cby+2+(py-cby-2)*s/n),1,1,col)})}
     if(dying){sx.save();sx.translate(0,Math.round(fall*fall*18))}
     sh(ex+w/2,e.boss?18:12);
-    if(e.sp==="SLIME")spr(sx,r,ex,132-h+(bob?0:2),2,true,hitFx.en>0?"y":null);
-    else{const laugh=S.laughUntil&&t<S.laughUntil;spr(sx,r,ex+(laugh?Math.round(Math.sin(t/35)):0),132-h+(laugh?Math.round(Math.abs(Math.sin(t/70))*-3):0),esc,true,hitFx.en>0?"y":null,y=>laugh?(y<(e.boss?15:10)*(2/esc)?Math.round(Math.sin(t/45)*1.5):0):(y<(e.boss?15:10)*(2/esc)&&!bob?1:0))}
+    if(e.sp==="SLIME")spr(sx,r,ex,132-h+puppetY(t)+(bob?0:2),2,true,hitFx.en>0?"y":null);
+    else{const laugh=S.laughUntil&&t<S.laughUntil;spr(sx,r,ex+(laugh?Math.round(Math.sin(t/35)):0),132-h+puppetY(t)+(laugh?Math.round(Math.abs(Math.sin(t/70))*-3):0),esc,true,hitFx.en>0?"y":null,y=>laugh?(y<(e.boss?15:10)*(2/esc)?Math.round(Math.sin(t/45)*1.5):0):(y<(e.boss?15:10)*(2/esc)&&!bob?1:0))}
     if(dying)sx.restore()}
   {const dr=S.dread||0;
     if(dr>=55&&!reduce){const ph=(t%16000)/16000;if(ph<.55){const hxp=Math.round(-30+ph/.55*380),r=SP.HOUSE;for(let y=0;y<12;y++)for(let i=0;i<24;i++)if(r[y][i]!==".")rect(sx,hxp+i,45+y,1,1,"O");if(((t/700)|0)%6){rect(sx,hxp+8,51,2,1,"R");rect(sx,hxp+14,51,2,1,"R")}}}
@@ -416,7 +426,7 @@ const fogged=()=>S.enemy&&S.enemy.key==="fog"&&!S.fogOpen;
 let skipping=false;const SKIPPABLE=["dealer","scoring","puppet","busting"];
 const wait=ms=>new Promise(r=>setTimeout(r,skipping?0:SET.fast?ms/2:ms));
 function drawP(){if(!S.pile.length){const pool=S.disc.filter(c=>!(S.raked&&S.raked.has(c.id)));if(!pool.length)return null;S.disc=S.disc.filter(c=>S.raked&&S.raked.has(c.id));S.pile=shuffle(pool);sfxPlay("shuffle",.7);floater("Reshuffle","hero","#b4a8d8")}return S.pile.pop()}
-function drawE(){if(S.edeck.length<8)S.edeck=houseDeck();return S.edeck.pop()}
+function drawE(){if(S.edeck.length<8)S.edeck=S.enemy&&S.enemy.key==="ghost"&&LASTRUN?[...ghostDeck(),...S.edeck]:houseDeck();return S.edeck.pop()}
 function bustRisk(){const src=S.pile.length?S.pile:S.disc;if(!src.length)return 0;return src.filter(c=>pTotal([...S.hand,c])>21).length/src.length}
 
 const RIDX=r=>RANKS.indexOf(r);
@@ -485,6 +495,7 @@ function newRun0(hero,keep){
   S={hero,asc,cards,jokers:keep?[...S.jokers]:[],gold:keep?S.gold:5,maxHp:HEROES[hero].hp,hp:HEROES[hero].hp,fight:0,won:keep?S.won:0,removeCost:keep?S.removeCost:5,route:makeRoute(),node:0,
      pile:[],disc:[],edeck:houseDeck(),hand:[],dHand:[],phase:"idle",over:false};
   if(hero==="magician"&&!keep)S.jokers.push(pickOne(Object.keys(JOKERS)));
+  if(!keep){try{const h=JSON.parse(localStorage.getItem("bust-heirloom")||"null");if(h){S.cards.push(newCard(h.r,h.s,h.up));localStorage.removeItem("bust-heirloom")}}catch(e){}}
   startFight();
 }
 let ruleT=0,rulePinned=false;
@@ -493,12 +504,13 @@ function hideRule(){if(rulePinned)return;stage.classList.remove("showrule");$("f
 function toggleRule(){rulePinned=!rulePinned;if(rulePinned)showRule();else{clearTimeout(ruleT);hideRule()}}
 function startFight(){
   const f=FLOORS[S.fight],key=S.route[S.fight],b=FOES[key],m=1+.25*S.asc;
-  S.enemy={...b,key,mini:!!f.mini,boss:!!f.boss,hp:Math.round(f.hp*m),max:Math.round(f.hp*m),atk:Math.round(f.atk*m),limit:f.boss?25:f.mini?23:21,stand:b.stand,sleeve:key==="rogue"};
-  if(f.boss)setTimeout(maskDrop,250);if(innerWidth>760)setTimeout(()=>showRule(4000),f.boss?3400:400);S.nerve=3;S.sunUsed=false;S.stick=null;S.glued=null;S.rule=null;S.raked=new Set();S.reels=null;S.wheel=null;S.dread=Math.min(30,S.fight*6);S.puppet=false;music(f.boss?"boss":S.fight>=2?"battle2":"battle1");sfxPlay("shuffle",.7);S.pile=shuffle([...S.cards]);S.disc=[];S.hand=[];S.dHand=[];S.edeck=houseDeck();hideScreen();newHand();
+  const gh=key==="ghost"&&LASTRUN,ghp=gh?Math.min(160,70+LASTRUN.won*12+LASTRUN.asc*20):0,gat=gh?Math.min(9,4+Math.ceil(LASTRUN.floor/1.5)):0;
+  S.enemy={...b,key,mini:!!f.mini&&!gh,boss:!!f.boss&&!gh,hp:gh?ghp:Math.round(f.hp*m),max:gh?ghp:Math.round(f.hp*m),atk:gh?gat:Math.round(f.atk*m),limit:gh?21:f.boss?25:f.mini?23:21,stand:b.stand,sleeve:key==="rogue"};
+  if(f.boss&&!gh)setTimeout(maskDrop,250);if(innerWidth>760)setTimeout(()=>showRule(4000),f.boss?3400:400);S.nerve=3;S.sunUsed=false;S.stick=null;S.glued=null;S.rule=null;S.raked=new Set();S.reels=null;S.wheel=null;S.dread=Math.min(30,S.fight*6);S.puppet=false;music(f.boss?"boss":S.fight>=2?"battle2":"battle1");sfxPlay("shuffle",.7);S.pile=shuffle([...S.cards]);S.disc=[];S.hand=[];S.dHand=[];S.edeck=gh?ghostDeck():houseDeck();hideScreen();newHand();
 }
 function newHand(){
   const keep=S.stick&&S.cards.includes(S.stick)?S.stick:null;S.stick=null;
-  S.disc.push(...S.hand.filter(c=>c!==keep));S.hand=keep?[keep]:[];
+  S.disc.push(...S.hand.filter(c=>c!==keep&&!c.dev));S.hand=keep?[keep]:[];
   while(S.hand.length<2){const c=drawP();if(!c)break;S.hand.push(c)}
   skipping=false;S.splitQ=null;S.handA=null;S.doubled=false;S.yielded=false;S.heroPose=null;S.laughUntil=0;S.dHand=[drawE(),drawE()];S.puppetHand=false;S.wheelUsed=false;S.phase="player";S.reveal=false;S.scattered=false;S.fogOpen=false;S.glued=keep;S.bet=0;S.hitThisHand=false;
   if(S.hand.length===2&&total(S.hand,21,ruleOpt())===21&&!S.handA)setTimeout(natural,500);
@@ -605,7 +617,7 @@ function centre(fn,ms){centreQ=centreQ.then(tallyClear).then(()=>{stage.classLis
 function stamp(txt,col,kind=""){return centre(()=>stampNow(txt,col,kind),kind?1450:1100)}
 function stampNow(txt,col,kind=""){const s=document.createElement("div");s.className="stamp"+(kind?" st-"+kind:"");s.setAttribute("aria-hidden","true");
   s.innerHTML=kind==="bust"?`<span class="sl">${txt}</span><span class="sl b">${txt}</span>`:txt;s.style.color=col;s.style.top=(scene.offsetTop+scene.offsetHeight*.42)+"px";stage.appendChild(s);setTimeout(()=>s.remove(),kind?1500:1150)}
-function bigResult(kind){if(kind==="bust"){stamp("BUST","#e0507a","bust");tone(220,.5,"sawtooth",-180,.06)}
+function bigResult(kind){if(kind==="win"&&!reduce)setTimeout(()=>fireworks(.6,.42,["#f2c45a","#fff0b8","#e0507a","#e4ddf2"],38,.8),140);if(kind==="bust"){stamp("BUST","#e0507a","bust");tone(220,.5,"sawtooth",-180,.06)}
   else if(kind==="win"){stamp("WIN","#f2c45a","win");flash("#f2c45a",.2);sfx.chord()}
   else if(kind==="defeat"){stamp("LOST","#f3ead6","defeat");const st=stage;st.classList.remove("dim");void st.offsetWidth;st.classList.add("dim");tone(196,.9,"triangle",-90,.05)}}
 function addDread(n,why){if(n>0&&!S.fight&&!S.asc)n=Math.round(n*.6);const before=S.dread||0;S.dread=Math.max(0,Math.min(100,before+n));const dd=Math.round(S.dread-before);if(dd)dreadFloat(dd);
@@ -636,23 +648,31 @@ function shatterCard(c){if(!c.isConnected)return;const r=c.getBoundingClientRect
     Object.assign(h.style,{left:(r.left-sr.left)+"px",top:(r.top-sr.top)+"px",width:r.width+"px",height:r.height+"px",clipPath:cp});stage.appendChild(h);
     h.animate([{transform:"translate(0,0) rotate(0)",filter:"brightness(1.8)"},{transform:`translate(${dir*10}px,-10px) rotate(${dir*6}deg)`,filter:"brightness(1.2)",offset:.2},{transform:`translate(${dir*46}px,${r.height*.9}px) rotate(${dir*38}deg)`,opacity:0,filter:"grayscale(1)"}],{duration:760,easing:"cubic-bezier(.4,0,.8,.6)"}).finished.then(()=>h.remove())});
   c.style.visibility="hidden";sparks(r.left+r.width*.5,r.top+r.height*.45,"#ff6b8a",14);sparks(r.left+r.width*.5,r.top+r.height*.45,"#f3ead6",8);tone(1900,.05,"square",-1500,.05);setTimeout(()=>tone(700,.12,"sawtooth",-500,.04),50)}
-function puppetMood(t){if(atk||reduce||S.phase!=="player"||!S.enemy||S.enemy.hp<=0)return 0;const p=pTotal(),d=S.dHand&&S.dHand[0]?val(S.dHand[0]):7;
-  if(p>=17&&p<21&&p<19)return 5+Math.sin(t/240)*1.6;     // leans in, hungry for a bust
-  if(p>=19||p-d>=6)return -4+Math.sin(t/38)*1.6;           // flinches back, nervous
+const pMoodTotal=()=>S.hand&&S.hand.length&&["player","dealer"].includes(S.phase)&&!S.puppetHand?pTotal():0;
+function puppetMood(t){if(atk||reduce||!S.enemy||S.enemy.hp<=0)return 0;
+  if(S.ebustUntil&&t<S.ebustUntil){const k=1-(S.ebustUntil-t)/1400;return Math.sin(t/16)*6*(1-k)-5*Math.sin(k*Math.PI)}  // flails when it busts
+  const p=pMoodTotal();if(!p||p>21)return 0;
+  if(p===21)return -5+Math.sin(t/13)*3.5+(Math.random()-.5)*2.5;   // pure dismay: recoils, violent shake
+  if(p>=19)return Math.sin(t/21)*2.4;                               // shakes hard
+  if(p===18)return Math.sin(t/38)*1.1;                              // starts to tremble
+  if(p>=15&&S.phase==="player")return 3+Math.sin(t/260)*1.2;        // leans in, hungry for a bust
   return 0}
-function moodKind(){if(atk||S.phase!=="player"||!S.enemy||S.enemy.hp<=0)return null;const p=pTotal(),d=S.dHand&&S.dHand[0]?val(S.dHand[0]):7;return p>=17&&p<19?"hungry":(p>=19||p-d>=6)?"nervous":null}
-const MOFF=mk(14,16),MOX=MOFF.getContext("2d");
-function drawMood(t){const m=moodKind();if(!m||!ebox||reduce)return;const hx=ebox.x+ebox.w/2,hy=ebox.y;MOX.clearRect(0,0,14,16);const R=(x,y,w,h,c)=>rect(MOX,x,y,w,h,c);
-  if(m==="nervous"){const ph=(t%1000)/1000;if(ph>.8)return;const dy=Math.round(ph*4);R(2,0+dy,1,1,"O");R(1,1+dy,3,1,"O");R(0,2+dy,5,4,"O");R(1,6+dy,3,1,"O");R(2,1+dy,1,1,"H");R(1,2+dy,3,4,"H");R(1,3+dy,1,1,"C");
-    sx.drawImage(MOFF,Math.round(ebox.x-5),Math.round(hy+8),28,32);if(((t/200)|0)%2){rect(sx,ebox.x-4,hy+26,1,4,"C");rect(sx,ebox.x-7,hy+30,1,3,"C")}}
-  else{const b=Math.round(Math.sin(t/180)*1.5);R(2,0,9,11,"O");R(3,1,7,9,"R");R(6,2,1,5,"C");R(6,8,1,1,"C");R(4,11,5,2,"O");R(5,11,3,1,"R");sx.drawImage(MOFF,Math.round(hx-14),Math.round(hy-24+b),28,32)}}
+function puppetY(t){if(reduce||!S.enemy||S.enemy.hp<=0)return 0;
+  if(S.ebustUntil&&t<S.ebustUntil){const k=1-(S.ebustUntil-t)/1400;return Math.round(Math.sin(k*Math.PI)*7+Math.sin(t/30)*1.5*(1-k))}  // strings go slack, it sags
+  const p=pMoodTotal();return p===21?Math.round(Math.sin(t/17)*1.5):p>=19?Math.round(Math.sin(t/29)):0}
+function enemyBustFx(){S.ebustUntil=performance.now()+1400;floater("BUST!","en","#e0507a");tone(320,.45,"sawtooth",-260,.05);setTimeout(()=>tone(160,.4,"square",-90,.045),180);setTimeout(()=>tone(90,.5,"triangle",-30,.05),380);
+  burst(ecxLast,100,16,["R","C","c","G"],1.1,.05);shake(2)}
+function drawMood(t){if(!ebox||reduce||!S.enemy||S.enemy.hp<=0)return;const bust=S.ebustUntil&&t<S.ebustUntil,dis=!bust&&pMoodTotal()===21;if(!bust&&!dis)return;
+  const hx=ebox.x+ebox.w/2,hy=ebox.y+puppetY(t),fl=((t/80)|0)%2;
+  [[-14,"R"],[-8,"Q"]].forEach(([ox,c],i)=>{const x0=Math.round(ebox.x+ox+(fl^i?1:-1)),y0=Math.round(hy+6+i*3+((fl^i)?0:-2));rect(sx,x0-1,y0-1,4,11,"O");rect(sx,x0,y0,2,6,c);rect(sx,x0,y0+7,2,2,c)});
+  if(bust){const k=1-(S.ebustUntil-t)/1400;for(let i=0;i<3;i++){const a=t/160+i*2.1,r=10+k*6;rect(sx,Math.round(hx+Math.cos(a)*r),Math.round(hy+6+Math.sin(a)*r*.4),2,2,i%2?"G":"y")}}}
 let hbNext=0;setInterval(()=>{const now=performance.now(),p=S.hand&&S.hand.length?pTotal():0,on=S.phase==="player"&&!S.puppetHand&&scr.hidden&&(p===19||p===20);stage.classList.toggle("heartbeat",!!on&&!reduce);stage.classList.toggle("hb20",on&&p===20);
   if(musicEl&&!muted)musicEl.volume=on?SET.musVol*.4:SET.musVol;if(!on||now<hbNext)return;hbNext=now+(p===20?720:940);
   tone(52,.14,"sine",-8,.12);setTimeout(()=>tone(46,.12,"sine",-8,.09),170);
   if(!reduce)[$("pCards"),document.querySelector(".handzone>.who")].forEach(el=>el&&el.animate([{transform:"scale(1)"},{transform:"scale(1.035)",offset:.15},{transform:"scale(1)",offset:.32},{transform:"scale(1.02)",offset:.45},{transform:"scale(1)"}],{duration:520}))},60);
 function natural(){if(S.phase!=="player")return;jackpotUntil=performance.now()+1800;stamp("BLACKJACK","#f2c45a","win");flash("#f2c45a",.3);shake(2);coinFly(12);
   for(let i=0;i<5;i++)setTimeout(()=>burst(60+Math.random()*200,20,12,["G","y","V"],1.1,.12),i*160);[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.1,"square",0,.04),i*80));log("<b>Natural blackjack!</b> The machines go wild.")}
-function deathFx(){const e=S.enemy,r=SP[e.sp],cx=304-r[0].length,cy=132-r.length;e.dying=performance.now()+1000;frozenUntil=performance.now()+(reduce?0:180);
+function deathFx(){if(S.enemy&&!S.enemy.dying)setTimeout(fightWonFx,380);const e=S.enemy,r=SP[e.sp],cx=304-r[0].length,cy=132-r.length;e.dying=performance.now()+1000;frozenUntil=performance.now()+(reduce?0:180);
   [95,190,285].forEach((d,i)=>setTimeout(()=>{tone(1900-i*250,.07,"triangle",-1200,.06);if(!reduce)shake(1)},d));
   setTimeout(()=>{burst(cx,cy+16,e.boss?80:44);flash("#fff0b8",.25);shake(2);sfx.chord();coinFly(8);if(!e.boss)stamp("STRINGS CUT","#f2c45a","win")},320);
   if(!e.boss)setTimeout(()=>{floater(`+10 gold · +${Math.min(8,S.maxHp-S.hp)} HP`,"mid","#f2c45a");const g=$("gold");if(g){g.classList.remove("bump");void g.offsetWidth;g.classList.add("bump")}},1350)}
@@ -680,8 +700,9 @@ async function resolveOne(){
   }else{
     const burn=cnt("wand")*4,dBust=d>e.limit,win=dBust||p>d,tie=p===d&&!dBust;
     if(win){
+      if(dBust){enemyBustFx();await wait(900)}
       const sc=score(S.hand);S.phase="scoring";addDread(p===21?-25:-12);render();
-      await runTally(sc,burn);endTally();bigResult("win");S.heroPose="win";S.poseT0=performance.now();S.poseUntil=S.poseT0+1700;S.fanSpark=0;S.landed1=S.landed2=0;burst(32,70,26,["R","G","C","y","L"],1.4,.08);await wait(300);S.phase="done";if(sc.sun)S.sunUsed=true;
+      await runTally(sc,burn);endTally();bigResult("win");S.heroPose="win";S.poseT0=performance.now();S.poseUntil=S.poseT0+1700;S.fanSpark=0;S.fanHit=0;S.landed1=S.landed2=0;burst(32,70,26,["R","G","C","y","L"],1.4,.08);await wait(300);S.phase="done";if(sc.sun)S.sunUsed=true;
       const dmg=sc.total;
       await attack("hero");dmgEnemy(dmg+burn);sfx.win();
       if(e.key==="rake"&&e.hp>0){const cand=S.hand.filter(c=>c.s!=="blight");if(cand.length){const hi=cand.reduce((a,c)=>val(c)>=val(a)?c:a);S.raked.add(hi.id);setTimeout(()=>floater("Raked","en","#c9b9d8"),500);msg+=`The rake drags your ${cardName(hi)} off the table for the rest of the fight. `}}coach("score","#proj","Damage is chips × mult, paid out on the reels. Your total gives the chips; patterns like pairs, flushes, runs and exact 21 add mult. This line previews what your hand would hit for.");
@@ -704,39 +725,43 @@ async function resolveOne(){
   if(e.hp<=0){S.won++;deathFx();return setTimeout(victory,2500)}
 }
 function victory(){
-  S.gold+=10;S.hp=Math.min(S.maxHp,S.hp+8);S.disc.push(...S.hand);S.hand=[];
+  S.gold+=10;S.hp=Math.min(S.maxHp,S.hp+8);S.disc.push(...S.hand.filter(c=>!c.dev));S.hand=[];
+  if(S.duel){S.phase="idle";duelWin();return}
   if(S.enemy.boss){S.phase="idle";showWin();return}
   if(S.enemy.mini)showReward();else advance();
 }
-const PATH=["f","shop","f","read","f","shop","f","shop","f"];
-function advance(){if(S.node>=PATH.length-1){showWin();return}S.node++;const t=PATH[S.node];if(t==="shop")openShop();else if(t==="read")showReading();else{S.fight++;startFight()}}
-function nextLabel(){const t=PATH[S.node+1];return t==="read"?"The Fortune Machine":t==="shop"?"The Cashier's Cage":S.route[S.fight+1]?FOES[S.route[S.fight+1]].n:"The way out"}
+const PATH=["f","shop","f","read","f","slot","shop","f","shop","f"];
+function advance(){if(S.node>=PATH.length-1){showWin();return}S.node++;const t=PATH[S.node];if(t==="shop")openShop();else if(t==="read")showReading();else if(t==="slot")showSlots();else{S.fight++;startFight()}}
+function nextLabel(){const t=PATH[S.node+1];return t==="read"?"The Fortune Machine":t==="slot"?"The Slot":t==="shop"?"The Cashier's Cage":S.route[S.fight+1]?FOES[S.route[S.fight+1]].n:"The way out"}
 let trailKey="",peekT=0;
 function peekStop(t){$("floor").textContent=t;clearTimeout(peekT);peekT=setTimeout(()=>{trailKey="";renderTrail()},2600)}
 function renderTrail(){const key=S.node+"|"+(S.route||[]).join()+"|"+S.asc;if(key===trailKey)return;trailKey=key;
   const tr=$("trail");tr.innerHTML="";let fi=0;
+  if(S.duel){$("floor").textContent="The second seat";return}
   PATH.forEach((t,i)=>{const n=document.createElement("span");n.className="node"+(i<S.node?" done":i===S.node?" now":"");let cv,label;
     if(t==="f"){const k=(S.route||[])[fi]||"slime";cv=spriteCanvas(FOES[k].sp);label=(FLOORS[fi].boss?"Boss: ":FLOORS[fi].mini?"Mini-boss: ":"")+FOES[k].n;if(FLOORS[fi].boss||FLOORS[fi].mini)n.classList.add("big");fi++}
-    else{cv=mk(9,9);glyph(cv.getContext("2d"),t==="shop"?GL.coin:EMB.moon,t==="shop"?2:0,t==="shop"?2:0,"G");label=t==="shop"?"Cashier's Cage":"Fortune Machine";n.classList.add("room")}
-    n.appendChild(cv);n.title=label;n.tabIndex=0;n.onclick=n.onkeydown=ev=>{if(ev.type==="keydown"&&ev.key!=="Enter")return;peekStop(label+(i===S.node?" (here)":i<S.node?" (cleared)":""))};n.setAttribute("role","img");n.setAttribute("aria-label",label+(i===S.node?", you are here":i<S.node?", cleared":""));tr.appendChild(n);
+    else{cv=mk(9,9);if(t==="slot"){glyph(cv.getContext("2d"),GL[7],3,2,"R");label="The Slot"}else{glyph(cv.getContext("2d"),t==="shop"?GL.coin:EMB.moon,t==="shop"?2:0,t==="shop"?2:0,"G");label=t==="shop"?"Cashier's Cage":"Fortune Machine"}n.classList.add("room")}
+    n.appendChild(cv);n.title=label;n.tabIndex=0;n.onclick=n.onkeydown=ev=>{if(ev.type==="keydown"&&ev.key!=="Enter")return;if(DEV){devJump(i);return}peekStop(label+(i===S.node?" (here)":i<S.node?" (cleared)":""))};n.setAttribute("role","img");n.setAttribute("aria-label",label+(i===S.node?", you are here":i<S.node?", cleared":""));tr.appendChild(n);
     if(i<PATH.length-1){const l=document.createElement("span");l.className="link"+(i<S.node?" done":"");tr.appendChild(l)}});
   const left=PATH.slice(S.node+1).filter(t=>t==="f").length;
   $("floor").textContent=`Floor ${S.fight+1} of ${FLOORS.length}`+(S.asc?` · Ante ${S.asc+1}`:"")+(left?` · Boss in ${left}`:" · Boss fight");
 }
 const FORTUNES=[
- {n:"The Hermit",d:"+6 max HP, and heal 6.",f:()=>{S.maxHp+=6;S.hp+=6}},
- {n:"Wheel of Fortune",d:"+20 gold.",f:()=>{S.gold+=20}},
- {n:"Death",d:"Your two lowest cards leave your deck.",f:()=>{const lo=[...S.cards].sort((a,b)=>(a.r==="A"?1:val(a))-(b.r==="A"?1:val(b))).slice(0,S.cards.length>9?2:0);S.cards=S.cards.filter(c=>!lo.includes(c))}},
- {n:"Temperance",d:"A random card gets a random upgrade.",f:()=>{const c=pickOne(S.cards.filter(c=>!c.up));if(c)c.up=pickOne(Object.keys(UPG))}},
- {n:"Judgement",d:"Gain a random joker, but lose 6 HP.",f:()=>{const free=Object.keys(JOKERS).filter(j=>!S.jokers.includes(j));if(free.length&&S.jokers.length<5)S.jokers.push(pickOne(free));S.hp=Math.max(1,S.hp-6)}},
- {n:"The Devil",d:"A Glass King of Spades joins your deck, but you lose 10 gold.",f:()=>{S.cards.push(newCard("K","sword","glass"));S.gold=Math.max(0,S.gold-10)}}];
+ {n:"The Hermit",t:"common",j:"moon",d:"+6 max HP, and heal 6.",f:()=>{S.maxHp+=6;S.hp+=6}},
+ {n:"Wheel of Fortune",t:"common",j:"wheel",d:"+20 gold.",f:()=>{S.gold+=20}},
+ {n:"Temperance",t:"common",j:"star",d:"A random card gets a random upgrade.",f:()=>{const c=pickOne(S.cards.filter(c=>!c.up&&c.s!=="blight"));if(c)c.up=pickOne(Object.keys(UPG))}},
+ {n:"The Devil",t:"common",j:"hanged",d:"A Glass King of Spades joins your deck, but you lose 10 gold.",f:()=>{S.cards.push(newCard("K","sword","glass"));S.gold=Math.max(0,S.gold-10)}},
+ {n:"Death",t:"rare",j:"tower",d:"Your two lowest cards leave your deck.",f:()=>{const lo=[...S.cards].sort((a,b)=>(a.r==="A"?1:val(a))-(b.r==="A"?1:val(b))).slice(0,S.cards.length>9?2:0);S.cards=S.cards.filter(c=>!lo.includes(c))}},
+ {n:"Judgement",t:"rare",j:"sun",d:"Gain a random joker, but lose 6 HP.",f:()=>{const free=Object.keys(JOKERS).filter(j=>!S.jokers.includes(j));if(free.length&&S.jokers.length<5)S.jokers.push(pickOne(free));S.hp=Math.max(1,S.hp-6)}},
+ {n:"The Lovers",t:"rare",j:"lovers",d:"Two random cards get a random upgrade, and +10 gold.",f:()=>{shuffle(S.cards.filter(c=>!c.up&&c.s!=="blight")).slice(0,2).forEach(c=>c.up=pickOne(Object.keys(UPG)));S.gold+=10}},
+ {n:"The Star",t:"legend",j:"star",d:"A free joker, and heal to full.",f:()=>{const free=Object.keys(JOKERS).filter(j=>!S.jokers.includes(j));if(free.length&&S.jokers.length<5)S.jokers.push(pickOne(free));S.hp=S.maxHp}},
+ {n:"The World",t:"legend",j:"sun",d:"+10 max HP, heal 10, and +30 gold.",f:()=>{S.maxHp+=10;S.hp=Math.min(S.maxHp,S.hp+10);S.gold+=30}},
+ {n:"The Fool",t:"legend",j:"fool",d:"Three random cards get upgrades, and every curse leaves your deck.",f:()=>{S.cards=S.cards.filter(c=>c.s!=="blight");shuffle(S.cards.filter(c=>!c.up)).slice(0,3).forEach(c=>c.up=pickOne(Object.keys(UPG)))}}];
 function showReading(){music("read");
-  const three=shuffle([...FORTUNES]).slice(0,3);
+  const three=fortuneDraw();revealing=false;
   show(`<h2>The Fortune Machine</h2><div id="mach"></div><p>The machine wheezes awake. Something behind the glass smiles and pushes three cards out of the slot, face down. Take one. It might help. It might not.</p><div class="picks eject" id="picks"></div>`);
-  {const m=machineArt();m.className="machine";m.setAttribute("role","img");m.setAttribute("aria-label","A brass fortune machine with The House behind the glass");$("mach").replaceWith(m)}
-  three.forEach(f=>$("picks").appendChild(pickBtn(cardCanvas({down:true}),"jc","?","Turn it over",()=>{f.f();sfx.chord();
-    show(`<h2>${f.n}</h2><p>${f.d}</p><div class="picks" id="picks"></div>`);
-    $("picks").appendChild(pickBtn(cardCanvas({joker:"moon"}),"jc","Continue",`Next: ${nextLabel()}`,advance))})));
+  {const m=machineArt();npcAnim(m,machineArt);m.className="machine";m.setAttribute("role","img");m.setAttribute("aria-label","A brass fortune machine with The House behind the glass");$("mach").replaceWith(m)}
+  three.forEach(f=>{const b=pickBtn(cardCanvas({down:true}),"jc","?","Turn it over",()=>fortuneReveal(f,b));$("picks").appendChild(b)});
   scr.querySelector(".panel").appendChild(textBtn("Walk past",advance,"btn alt leave"));scr.querySelector(".pick")?.focus();
 }
 
@@ -775,10 +800,10 @@ function render(anim){
   renderTrail();
   $("gold").innerHTML=CHIP+S.gold;if(prevGold!==null&&S.gold!==prevGold)popEl($("gold"));prevGold=S.gold;
   $("deckBtn").textContent=`Deck ${S.pile.length} / ${S.cards.length}`;
-  $("heroName").textContent=HEROES[S.hero].n;$("heroHp").textContent=`${S.hp} / ${S.maxHp}`;$("heroBar").style.width=$("heroGhost").style.width=(S.hp/S.maxHp*100)+"%";
+  $("heroName").textContent=HEROES[S.hero].n;$("heroHp").textContent=`${S.hp} / ${S.maxHp}`;$("heroBar").style.width=$("heroGhost").style.width=(S.hp/S.maxHp*100)+"%";hpTrack("hero",S.hp,S.maxHp);
   {const fp=$("foePortrait"),key=e.revealed?"HOUSE2":e.sp;if(fp.dataset.k!==key){const r=SP[key];fp.width=r[0].length+2;fp.height=r.length+2;const fx=fp.getContext("2d");fx.clearRect(0,0,fp.width,fp.height);spr(fx,r,1,1,1,true);fp.dataset.k=key;fp.setAttribute("aria-label",e.n)}}
   drawGauge();
-  $("enName").textContent=e.n;$("enRule").textContent=`${e.boss?"Boss · ":e.mini?"Mini-boss · ":"Rule · "}${e.skill}`;$("enHp").textContent=`${e.hp} / ${e.max}`;$("enBar").style.width=$("enGhost").style.width=(e.hp/e.max*100)+"%";{const tag=e.boss?"Boss · ":e.mini?"Mini-boss · ":"",desc=e.key==="rogue"?(e.sleeve?"sleeve loaded: it can swap one card for an Ace, once":"sleeve spent"):e.d,ex=[e.key==="house"&&S.rule?`Tonight: ${S.rule.n}, ${S.rule.d}`:null,e.limit>21?`busts over ${e.limit}`:null,`hits for ${e.atk}`,e.key==="bandit"&&S.reels?`Reels: ${S.reels.map(r=>r==="7"?"7":r.toUpperCase()).join(" · ")}`:null,e.key==="widow"&&S.wheel?`The wheel says ${S.wheel.toUpperCase()}`:null].filter(Boolean);$("intent").innerHTML=`<b>${tag}${e.skill}</b><span>${desc[0].toUpperCase()+desc.slice(1)}.</span>`+ex.map(x=>`<em>${x[0].toUpperCase()+x.slice(1)}</em>`).join("")}
+  $("enName").textContent=e.n;$("enRule").textContent=`${e.boss?"Boss · ":e.mini?"Mini-boss · ":"Rule · "}${e.skill}`;$("enHp").textContent=`${e.hp} / ${e.max}`;$("enBar").style.width=$("enGhost").style.width=(e.hp/e.max*100)+"%";hpTrack("en",e.hp,e.max);{const tag=e.boss?"Boss · ":e.mini?"Mini-boss · ":"",desc=e.key==="rogue"?(e.sleeve?"sleeve loaded: it can swap one card for an Ace, once":"sleeve spent"):e.d,ex=[e.key==="house"&&S.rule?`Tonight: ${S.rule.n}, ${S.rule.d}`:null,e.limit>21?`busts over ${e.limit}`:null,`hits for ${e.atk}`,e.key==="bandit"&&S.reels?`Reels: ${S.reels.map(r=>r==="7"?"7":r.toUpperCase()).join(" · ")}`:null,e.key==="widow"&&S.wheel?`The wheel says ${S.wheel.toUpperCase()}`:null].filter(Boolean);$("intent").innerHTML=`<b>${tag}${e.skill}</b><span>${desc[0].toUpperCase()+desc.slice(1)}.</span>`+ex.map(x=>`<em>${x[0].toUpperCase()+x.slice(1)}</em>`).join("")}
   {const taken=S.puppet||S.phase==="puppet";$("intent").classList.toggle("taken",taken);if(taken)$("intent").innerHTML=`<b>The House has your strings</b><span>It plays ${S.phase==="puppet"?"this":"your next"} hand to bust you.</span>`}
   const seeHole=S.reveal||S.hero==="gambler";
   cardsInto($("dCards"),S.dHand.map((c,i)=>i===1&&!seeHole?{down:true}:c),anim&&S.phase==="dealer");
@@ -818,7 +843,7 @@ function show(html){scr.innerHTML=`<div class="panel">${html}</div>`;scr.hidden=
 const choices=()=>[...scr.querySelectorAll(".pick,.offer")].filter(b=>b.offsetParent);
 function badges(){scr.querySelectorAll(".hk").forEach(k=>k.remove());choices().filter(b=>!b.closest(".nobadge")).slice(0,9).forEach((b,i)=>b.insertAdjacentHTML("afterbegin",`<span class="hk" aria-hidden="true">${i+1}</span>`))}
 function escBtn(label,fn,cls){const b=textBtn(label,fn,cls);b.dataset.esc="1";return b}
-function escAction(){if(!$("dev").hidden){$("dev").hidden=true;return true}const c=document.querySelector(".coach .btn");if(c){c.click();return true}const b=scr.hidden?null:scr.querySelector("[data-esc]");if(b){b.click();return true}return false}
+function escAction(){const c=document.querySelector(".coach .btn");if(c){c.click();return true}const b=scr.hidden?null:scr.querySelector("[data-esc]");if(b){b.click();return true}return false}
 function hideScreen(){scr.hidden=true;scr.innerHTML="";stage.classList.remove("ovl")}
 function pickBtn(canvas,cls,title,desc,fn){const b=document.createElement("button");b.type="button";b.className="pick";canvas.className=cls;b.appendChild(canvas);
   b.insertAdjacentHTML("beforeend",`<b>${title}</b><span>${desc}</span>`);b.onclick=fn;return b}
@@ -826,34 +851,45 @@ function textBtn(label,fn,cls="btn leave"){const b=document.createElement("butto
 const sortCards=a=>[...a].sort((x,y)=>SUITS.indexOf(x.s)-SUITS.indexOf(y.s)||RANKS.indexOf(x.r)-RANKS.indexOf(y.r));
 
 function showTitle(){music("menu");
-  show(`<div class="titlerow"><span id="tmask"></span><h1 class="neon" aria-label="Bust">B<span class="fl">U</span>ST</h1></div><p>You came to at a card table in a casino that shouldn\'t exist. The House pulls every string here. Beat its puppets at blackjack, floor by floor, and maybe it lets you leave.</p><div class="picks one" id="picks"></div>
+  show(`<div class="titlerow"><span id="tmask"></span><h1 class="neon" aria-label="Bust">B<span class="fl">U</span>ST</h1></div><p>${BEAT.one?"You wake at the card table again. The House let you walk out, and here you are. There are two seats now. One of them is cracked.":"You wake at a card table in a casino that shouldn\'t exist. The House pulls every string here. Beat its puppets at blackjack, floor by floor, and maybe it lets you leave."}</p><div class="picks one" id="picks"></div>
   <p class="howto">Get closer to 21 than the puppet. Win the hand and you hit it; bust or lose and it hits you. Every puppet bends one rule, so read the marquee first.<span class="kbhint"><br><b>H</b> hit · <b>S</b> stand · <b>B</b> blood bet · <b>Space</b> next hand · <b>R</b> rules</span></p><div id="titleRules"></div>
   ${best?`<span class="k">Best: ${best} enemies broken</span>`:""}<span class="sample">v0.1 · casino in limbo · numbers are first-pass and will change</span>`);
   {const m=maskArt();m.className="titlemask";m.id="tmaskCv";m.setAttribute("role","img");m.setAttribute("aria-label","The House's porcelain mask");$("tmask").replaceWith(m)}
-  const p=$("picks"),h=HEROES.gambler,hc=skelCanvas();hc.id="tHeroCv";p.classList.add("nobadge","hero1");{const pb=pickBtn(hc,"gun","Take a seat: "+h.n,h.d,()=>newRun("gambler",false));pb.insertAdjacentHTML("beforeend",`<em class="cta">Deal me in <span aria-hidden="true">→</span></em>`);p.appendChild(pb);setTimeout(()=>pb.focus({preventScroll:true}),50)}titleLoop();
+  const p=$("picks"),h=HEROES.gambler,hc=skelCanvas();hc.id="tHeroCv";p.classList.add("nobadge","hero1");{const pb=pickBtn(hc,"gun","Take a seat: "+h.n,h.d,()=>newRun("gambler",false));pb.insertAdjacentHTML("beforeend",`<em class="cta">Deal me in <span aria-hidden="true">→</span></em>`);p.appendChild(pb);setTimeout(()=>pb.focus({preventScroll:true}),50)}
+  if(BEAT.one){const [st,sd]=seatDesc(),live=LASTRUN&&!LASTRUN.beaten;const sb=pickBtn(live?ghostCard():seatArt(),"gun",st,sd,()=>{if(live){startDuel();return}sb.classList.remove("rattle");void sb.offsetWidth;sb.classList.add("rattle");tone(70,.18,"square",-20,.05);setTimeout(()=>tone(52,.3,"sawtooth",-10,.04),120)});sb.classList.add("cracked");if(!live)sb.setAttribute("aria-disabled","true");p.appendChild(sb)}
+  titleLoop();
   $("titleRules").appendChild(textBtn("Read the house rules",()=>showRules(showTitle),"linkbtn"));
 }
-function maskArt(st={},cv=null){const W=48,H=62,c=cv||mk(W,H),x=c.getContext("2d"),cx=24,bl=st.blink||0,gr=st.grin||0,eg=st.eye||"G";x.clearRect(0,0,W,H);
+function maskArt(st={},cv=null){const W=48,H=62,c=cv||mk(W,H),x=c.getContext("2d"),cx=24,bl=st.blink||0,gr=st.grin||0,eg=st.eye||"G",lk=Math.max(-3,Math.min(3,Math.round(st.look||0))),ly=Math.max(-1,Math.min(1,Math.round(st.lookY||0))),ck=st.crack!=null?st.crack:(BEAT.one?2:1);x.clearRect(0,0,W,H);
   for(const p of [15,33]){for(let y=0;y<9;y++)rect(x,p,y,1,1,"c");rect(x,p-1,8,3,1,"g");rect(x,p-1,9,1,2,"g");rect(x,p+1,9,1,2,"g")}
   for(let y=10;y<61;y++)for(let i=0;i<W;i++){const dy=(y-34)/24,tp=y>42?1-(y-42)/34:1,rx=18.5*tp,dx=(i+.5-cx)/rx,d=dx*dx+dy*dy;if(d>1)continue;
     let k=d>.88?"O":dx>.42?"c":"C";if(d>.66&&d<=.88&&dx<-.25&&dy<-.15)k="y";if(dx>.7&&d<=.88)k="M";rect(x,i,y,1,1,k)}
   for(const [ex,tilt] of [[16.5,.38],[31.5,-.38]]){const ey=29;for(let y=ey-6;y<=ey+6;y++)for(let i=ex-8;i<=ex+8;i++){const dx=i+.5-ex,dy=y+.5-ey,u=dx*Math.cos(tilt)+dy*Math.sin(tilt),v=-dx*Math.sin(tilt)+dy*Math.cos(tilt),q=(u/6.2)**2+(v/2.9)**2;
       if(bl){if(q<=1&&Math.abs(v)<.9)rect(x,i,y,1,1,"O");else if(q<=1.45&&v>-1.5)rect(x,i,y,1,1,v<0?"c":"C")}
       else if(q<=1)rect(x,i,y,1,1,q>.62?"S":"O");else if(q<=1.45&&v>0)rect(x,i,y,1,1,"c")}
-    if(!bl){rect(x,Math.round(ex)-1,ey,2,1,eg);rect(x,Math.round(ex)-1,ey+1,1,1,eg==="G"?"y":"Q");if(eg!=="G"){rect(x,Math.round(ex)-2,ey,1,1,"r");rect(x,Math.round(ex)+1,ey,1,1,"r")}}}
+    if(!bl){const px=Math.round(ex)+lk,py=ey+ly;rect(x,px-1,py,2,1,eg);rect(x,px-1,py+1,1,1,eg==="G"?"y":"Q");if(eg!=="G"){rect(x,px-2,py,1,1,"r");rect(x,px+1,py,1,1,"r")}}}
   for(const ex of [15,32])for(let y=34;y<40;y++)if(y%2===0)rect(x,ex+((y/2)%2),y,1,1,"c");
   [[29,11],[29,13],[30,14],[30,16],[29,17],[30,19],[31,20],[31,22],[32,23]].forEach(([a,b],n)=>{rect(x,a,b,1,2,"g");if(n%2)rect(x,a+1,b,1,1,"G")});
   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m<=3)rect(x,cx-1+dx+1,19+dy,1,1,m<=1?"R":m===2?"G":"g")}
   for(let i=11-Math.round(gr*2);i<=37+Math.round(gr*2);i++){const t=(i-24)/(13+gr*2),y=40-Math.round(gr)+Math.round((4+gr*2.5)*(1-t*t));rect(x,i,y,1,1,"O");if(Math.abs(t)<.9){rect(x,i,y+1,1,1,(i%3)?"C":"O");rect(x,i,y+2,1,1,"O")}if(Math.abs(t)>.88)rect(x,i,y-1,1,1,"O")}
   for(let y=42;y<54;y++){rect(x,12+Math.round((y-42)*.25),y,1,1,"c");rect(x,36-Math.round((y-42)*.25),y,1,1,"c")}
+  if(ck>=2){const cr=(pts)=>pts.forEach(([a,b2],n)=>{rect(x,a,b2,1,1,"O");if(n%2)rect(x,a+1,b2,1,1,n%4===1?"r":"c")});
+    cr([[13,13],[14,14],[14,15],[15,16],[15,17],[14,18],[14,19],[15,20],[16,21],[16,22]]);cr([[15,33],[14,34],[14,35],[13,36],[13,37],[12,38],[12,39],[11,40],[11,41],[10,42]]);
+    cr([[36,43],[35,44],[35,45],[34,46],[34,47],[33,48],[32,49],[32,50],[31,51],[31,52],[30,53],[29,54],[29,55]]);cr([[33,25],[34,24],[35,23],[37,22],[38,21],[39,20]]);
+    for(let y=14;y<21;y++)for(let i=37;i<44;i++){const n=(i-37)+(20-y);if(n>7)x.clearRect(i,y,1,1);else if(n===7)rect(x,i,y,1,1,"O")}}
   return c}
-function titleLoop(){let nextBlink=performance.now()+1800,blinkTo=0,grinTo=0,nextGrin=performance.now()+3200,fr=0,lastFr=0;
+
+const GAZE={x:null,y:null,t:0};addEventListener("pointermove",e=>{GAZE.x=e.clientX;GAZE.y=e.clientY;GAZE.t=performance.now()},{passive:true});
+function titleLoop(){let nextBlink=performance.now()+1800,blinkTo=0,grinTo=0,nextGrin=performance.now()+3200,fr=0,lastFr=0,gx=0,gy=0;
   const step=now=>{const m=$("tmaskCv"),hc=$("tHeroCv");if(!m&&!hc)return;
     if(m){if(now>nextBlink){blinkTo=now+130;nextBlink=now+2200+Math.random()*2600}
       if(now>nextGrin){grinTo=now+900;nextGrin=now+5000+Math.random()*3000}
       const fl=document.querySelector(".neon .fl"),an=fl&&fl.getAnimations&&fl.getAnimations()[0],ph=an&&an.currentTime!=null?(an.currentTime%4500)/4500:0,flash=(ph>=.63&&ph<.66)||(ph>=.68&&ph<.70);
       const g=now<grinTo?Math.sin((1-(grinTo-now)/900)*Math.PI):0;
-      maskArt({blink:now<blinkTo?1:0,grin:reduce?0:g+(g>.3?(Math.sin(now/45)*.25):0),eye:flash?"R":"G"},m);
+      let tx=Math.sin(now/2300)*1.5,ty=Math.sin(now/3100)*.6;
+      if(GAZE.x!=null&&now-GAZE.t<5000){const r=m.getBoundingClientRect(),dx=GAZE.x-(r.left+r.width/2),dy=GAZE.y-(r.top+r.height*29/62),k=Math.max(60,r.width*1.4);tx=Math.max(-1,Math.min(1,dx/k))*3;ty=Math.max(-1,Math.min(1,dy/k))*1.4}
+      if(reduce){gx=tx;gy=ty}else{gx+=(tx-gx)*.18;gy+=(ty-gy)*.18}
+      maskArt({blink:now<blinkTo?1:0,grin:reduce?0:g+(g>.3?(Math.sin(now/45)*.25):0),eye:flash?"R":"G",look:gx,lookY:gy},m);
       m.classList.toggle("flare",flash)}
     if(hc&&!reduce&&now-lastFr>140&&SKEL.complete){lastFr=now;fr=(fr+1)%6;const x=hc.getContext("2d");x.clearRect(0,0,SKW,SKH);x.drawImage(SKEL,fr*SKW,0,SKW,SKH,0,0,SKW,SKH);x.drawImage(SKEL,fr*SKW,SKH,SKW,SKH,0,0,SKW,SKH)}
     requestAnimationFrame(step)};requestAnimationFrame(step)}
@@ -867,10 +903,10 @@ function showRules(back){show(`<h2>House rules</h2><div class="rulesbook">
   <section><h3>Dread</h3><p>Hitting on 17+, busting and losing raise it. Wins and exact 21s calm it. When it fills, The House takes your strings and plays your next hand to bust you. It only stops on exactly 21.</p></section>
   <section><h3>Curses and bosses</h3><p>Deeper puppets slip curse cards into your deck; cleanse them at the Cashier's Cage. Bosses can hold over 21. Stand on exactly 21 to crack their ceiling by one.</p></section></div>`);
   scr.querySelector(".panel").appendChild(escBtn("Close",back,"btn alt leave"))}
-function boothArt(){const c=mk(160,48),x=c.getContext("2d");rect(x,0,0,160,48,"O");
+function boothArt(cv=null,st={}){const c=cv||mk(160,48),x=c.getContext("2d");x.clearRect(0,0,160,48);rect(x,0,0,160,48,"O");
   for(let y=2;y<40;y++)for(let i=2;i<158;i++)if((i+y)%3===0)rect(x,i,y,1,1,"a2");
   for(let i=0;i<5;i++){const lx=20+i*30;rect(x,lx,4,1,36,"S")}
-  const r=SP.DEALER;spr(x,r,80-16,2,2,false,null,y=>Math.round(Math.sin((performance.now()/400)+y*.02)));
+  const r=st.blink?dealerBlink():SP.DEALER;spr(x,r,80-16,2+(st.bob||0),2,false,null,y=>reduce?0:Math.round(Math.sin((performance.now()/400)+y*.02)));
   [[71,0,71,20],[89,0,89,20],[64,0,64,30],[96,0,96,30]].forEach(([a])=>{for(let y=0;y<18;y++)rect(x,a,y,1,1,"c")});
   rect(x,40,2,80,2,"g");rect(x,40,2,80,1,"G");
   for(let b=6;b<156;b+=10){rect(x,b,0,3,41,"g");rect(x,b,0,1,41,"G");rect(x,b+2,0,1,41,"O")}
@@ -878,11 +914,11 @@ function boothArt(){const c=mk(160,48),x=c.getContext("2d");rect(x,0,0,160,48,"O
   rect(x,64,33,32,6,"O");rect(x,65,34,30,4,"S");
   [[22,34],[27,35],[130,34],[135,35],[133,32]].forEach(([a,b])=>{rect(x,a,b,5,3,"O");rect(x,a+1,b,3,2,"G")});
   return c}
-function machineArt(){const c=mk(64,80),x=c.getContext("2d");
+function machineArt(cv=null,st={}){const c=cv||mk(64,80),x=c.getContext("2d");x.clearRect(0,0,64,80);
   rect(x,10,4,44,72,"O");rect(x,12,6,40,68,"g");rect(x,12,6,40,1,"G");rect(x,13,7,1,66,"G");
-  for(let i=0;i<5;i++)rect(x,16+i*8,8,4,4,i%2?"R":"y");
+  for(let i=0;i<5;i++)rect(x,16+i*8,8,4,4,(i+(st.f||0))%2?"R":"y");
   rect(x,16,14,32,30,"O");rect(x,17,15,30,28,"S");for(let y=15;y<43;y++)for(let i=17;i<47;i++)if((i*3+y)%7===0)rect(x,i,y,1,1,"a2");
-  spr(x,SP.HOUSE,20,17,1);rect(x,18,16,2,6,"c");rect(x,18,16,6,1,"c");
+  x.save();x.beginPath();x.rect(17,15,30,28);x.clip();spr(x,st.blink?houseBlink():SP.HOUSE,6,8+(st.bob||0),1);x.restore();rect(x,18,16,2,6,"c");rect(x,18,16,6,1,"c");
   rect(x,16,46,32,2,"O");rect(x,18,50,28,10,"O");rect(x,19,51,26,8,"M");rect(x,20,54,24,2,"O");
   rect(x,24,64,16,3,"O");rect(x,26,64,12,1,"y");rect(x,8,74,48,4,"O");rect(x,10,74,44,2,"g");
   return c}
@@ -921,20 +957,20 @@ function nextCoach(){const c=coachQ.shift();if(!c){coachOn=false;return}coachOn=
 let offerIdx=0;
 function offerBtn(canvas,title,desc,price,fn,disabled){
   const b=document.createElement("button");b.type="button";b.className="offer";if(canvas){canvas.setAttribute("aria-hidden","true");b.appendChild(canvas)}
-  const short=price-S.gold;b.insertAdjacentHTML("beforeend",`<b>${title}</b><span>${desc}</span>`+(!disabled&&short>0?`<span class="need">Need ${short} more</span>`:`<span class="price">${CHIP}${price}</span>`));b.disabled=disabled||S.gold<price;b.style.animationDelay=(offerIdx++*55)+"ms";b.onclick=()=>{if(b.disabled)return;sfxPlay("move",.7);b.disabled=true;b.classList.add("fly");setTimeout(fn,200)};return b}
+  const short=price-S.gold;b.insertAdjacentHTML("beforeend",`<b>${title}</b><span>${desc}</span>`+(!disabled&&short>0?`<span class="need">Need ${short} more</span>`:`<span class="price">${CHIP}${price}</span>`));b.disabled=disabled||S.gold<price;b.style.animationDelay=(offerIdx++*55)+"ms";b.onclick=()=>{if(b.disabled)return;b.__from=canvas&&canvas.getBoundingClientRect();sfxPlay("move",.7);b.disabled=true;b.classList.add("fly");setTimeout(fn,200)};return b}
 function renderShop(){offerIdx=0;
   const sh=S.shop,curse=S.cards.some(c=>c.s==="blight");
-  show(`<div class="booth"><h2>The Cashier's Cage</h2><div id="boothArt"></div><p class="purse">${CHIP}<b>${S.gold}</b> gold · HP ${S.hp} / ${S.maxHp} · Deck ${S.cards.length} cards</p></div>
+  show(`<div class="booth"><h2>The Cashier's Cage</h2><div id="boothArt"></div><p class="purse">${CHIP}<b id="purseGold">${S.gold}</b> gold · HP ${S.hp} / ${S.maxHp} · Deck <b id="purseDeck">${S.cards.length}</b> cards</p></div>
    <div class="counter" id="shCards" aria-label="On the counter"></div>
    <details class="drawer" id="drawer"${sh.drawer?" open":""}><summary>Services <span>${curse?"cleanse, ":""}remove, upgrade, rest</span></summary><div class="shopgrid" id="shSvc"></div></details>
    <div class="leaverow" id="shLeave"></div>`);
-  {const art=boothArt();art.setAttribute("role","img");art.setAttribute("aria-label","A puppet cashier on strings behind brass bars");$("boothArt").replaceWith(art)}
+  {const art=boothArt();npcAnim(art,boothArt);art.setAttribute("role","img");art.setAttribute("aria-label","A puppet cashier on strings behind brass bars");$("boothArt").replaceWith(art)}
   $("drawer").ontoggle=()=>{sh.drawer=$("drawer").open;badges()};
   const cg=$("shCards");
   sh.cards.forEach((o,i)=>{if(!o){cg.insertAdjacentHTML("beforeend",`<div class="offer sold" aria-label="Sold"><b>Sold</b></div>`);return}const cd=o.card;
-    cg.appendChild(offerBtn(cardCanvas(cd),cardName(cd),cd.up?UPG[cd.up].d:"Adds to your deck.",o.price,()=>{S.gold-=o.price;S.cards.push(cd);sh.cards[i]=null;sfx.coin();renderShop()}))});
+    const ob=offerBtn(cardCanvas(cd),cardName(cd),cd.up?UPG[cd.up].d:"Adds to your deck.",o.price,()=>{S.gold-=o.price;S.cards.push(cd);sh.cards[i]=null;sfx.coin();renderShop();flyToDeck(cardCanvas(cd),ob.__from,true)});cg.appendChild(ob)});
   if(sh.joker===null&&sh.jokerSold)cg.insertAdjacentHTML("beforeend",`<div class="offer sold" aria-label="Sold"><b>Sold</b></div>`);
-  if(sh.joker&&S.jokers.length<5)cg.appendChild(offerBtn(cardCanvas({joker:sh.joker}),JOKERS[sh.joker].n,JOKERS[sh.joker].d,12,()=>{S.gold-=12;S.jokers.push(sh.joker);sh.joker=null;sh.jokerSold=1;sfx.coin();renderShop()}));
+  if(sh.joker&&S.jokers.length<5){const jk=sh.joker,jb=offerBtn(cardCanvas({joker:jk}),JOKERS[jk].n,JOKERS[jk].d,12,()=>{S.gold-=12;S.jokers.push(jk);sh.joker=null;sh.jokerSold=1;sfx.coin();renderShop();flyToDeck(cardCanvas({joker:jk}),jb.__from,false)});cg.appendChild(jb)}
   const sv=$("shSvc");
   const rm=mk(24,32),rx=rm.getContext("2d");rect(rx,0,0,24,32,"O");rect(rx,1,1,22,30,"S");glyph(rx,EMB.tower,3,7,"R",2);
   if(curse)sv.appendChild(offerBtn(cardCanvas({r:"13",s:"blight"}),"Cleanse a curse","Remove one curse card from your deck.",4,()=>pickCard("Cleanse which curse?",c=>{S.gold-=4;S.cards=S.cards.filter(x=>x!==c);sfx.chord()},c=>c.s==="blight")));
@@ -971,7 +1007,7 @@ function viewDeck(back){
 }
 function saveBest(){const n=S.won;if(n>best){best=n;try{localStorage.setItem("bust-best",n)}catch(e){}}}
 function stats(){return `<div class="stats"><div><strong>${S.won}</strong><span class="k">Enemies broken</span></div><div><strong>${CHIP}${S.gold}</strong><span class="k">Gold</span></div><div><strong>${S.cards.length}</strong><span class="k">Deck size</span></div><div><strong>${best}</strong><span class="k">Best</span></div></div>`}
-function showWin(){saveBest();music("win");
+function showWin(){saveBest();saveLastRun("won");if(!BEAT.one){firstBeat();return}music("win");
   show(`<h1>THE HOUSE IS BROKE</h1><p>You broke the bank${S.asc?` on ante ${S.asc+1}`:""}. Keep your deck and jokers and go again with enemies 25% tougher, or start fresh.</p>${stats()}<div class="picks" id="picks"></div>`);
   const p=$("picks");
   p.appendChild(pickBtn(spriteCanvas("HOUSE"),"sp","Raise the ante","Same hero, deck and jokers; harder floors.",()=>newRun(S.hero,true)));
@@ -982,7 +1018,14 @@ function lesson(){const b=S.busts||0,l=S.shortLosses||0,pp=S.puppets||0;
   if(b&&b>=l)return `you busted ${b} time${b>1?"s":""}. Once bust risk passes 50%, standing is usually the better bet.`;
   if(l)return `you lost ${l} hand${l>1?"s":""} standing short. Check the "behind by" line under your total before you stand.`;
   return "read each puppet's rule on the marquee before you play. Most deaths start there.";}
-function gameOver(){S.over=true;saveBest();music("over");
+function deathScreen(then){if(reduce||$("ydied")){then();return}const me=musicEl;musicKey=null;musicEl=null;if(me)fadeTo(me,0,1400).then(()=>me.pause());
+  const drips=Array.from({length:16},(_,i)=>`<i style="left:${(i*6.4+Math.random()*4).toFixed(1)}%;--w:${4+Math.random()*7|0}px;--h:${18+Math.random()*58|0}%;--t:${2.2+Math.random()*2.6}s;--d:${.3+Math.random()*1.8}s"></i>`).join("");
+  const bd=Array.from({length:5},(_,i)=>`<i style="left:${34+i*7+Math.random()*3}%;--w:${3+Math.random()*4|0}px;--h:${30+Math.random()*80|0}%;--t:${2+Math.random()*2}s;--d:${2.6+Math.random()*1.2}s"></i>`).join("");
+  const d=document.createElement("div");d.className="youdied";d.id="ydied";d.setAttribute("role","alert");d.innerHTML=`<div class="pool"></div>${drips}<div class="band"><h1>BUST</h1>${bd}</div>`;$("game").appendChild(d);
+  tone(41,2.6,"sawtooth",-8,.08);setTimeout(()=>tone(30,2.4,"sine",-4,.11),400);setTimeout(()=>{tone(55,1.6,"triangle",-12,.06);buzz(120)},1700);
+  let done=false;const go=()=>{if(done)return;done=true;d.classList.add("out");setTimeout(()=>d.remove(),950);then()};
+  setTimeout(()=>d.addEventListener("pointerdown",go),2200);setTimeout(go,6500)}
+function gameOver(){if(!S.dyingDone){S.dyingDone=true;deathScreen(gameOver);return}S.dyingDone=false;if(S.duel){duelLoss();return}S.over=true;saveBest();saveLastRun("lost");music("over");
   show(`<h1 class="threat">BUSTED</h1><p>${S.enemy.n} takes everything on floor ${S.fight+1}. One more run?</p><p class="lesson"><b>The House notes:</b> ${lesson()}</p>${stats()}<div class="picks" id="picks"></div>`);
   const p=$("picks");
   p.appendChild(pickBtn(skelCanvas(),"gun","Same hero","Straight back in.",()=>newRun("gambler",false)));
@@ -1007,15 +1050,205 @@ function showSettings(){const row=(k,l)=>`<button type="button" class="toggle" d
   $("tutT").onclick=()=>{TUT.on=!TUT.on;if(TUT.on)TUT.seen={};saveTut();showSettings()};
   scr.querySelector(".panel").appendChild(escBtn("Close",hideScreen,"btn leave"))}
 $("setBtn").onclick=()=>{if(scr.hidden)showSettings()};
-/* ---------- dev menu (v0.1 testing) ---------- */
-function devSection(t,btns){return `<section><h3>${t}</h3><div class="dvb">${btns.map(([id,l])=>`<button type="button" data-dev="${id}">${l}</button>`).join("")}</div></section>`}
+
+
+
+/* ---------- health bars: low glow, chunks crack off on big hits ---------- */
+const HPPREV={};
+function hpTrack(k,hp,max){const bar=$(k==="en"?"enBar":"heroBar");if(!bar)return;const wrap=bar.closest(".hpx");hp=Math.max(0,hp);
+  if(wrap)wrap.classList.toggle("low",hp>0&&hp/max<=.3);
+  const p=HPPREV[k];HPPREV[k]={hp,max};if(!p||p.max!==max||hp>=p.hp||!wrap||reduce)return;
+  const lost=(p.hp-hp)/max;if(lost<.1)return;
+  const r=bar.parentElement.getBoundingClientRect(),x0=r.left+r.width*hp/max,x1=r.left+r.width*Math.min(1,p.hp/max),n=Math.min(16,5+Math.round(lost*24));
+  const cols=k==="en"?["#f28aa6","#e0507a","#9c2c52","#fff0b8"]:["#fff0b8","#f2c45a","#b9832f","#ffe39a"];
+  wrap.classList.remove("crack");void wrap.offsetWidth;wrap.classList.add("crack");setTimeout(()=>wrap.classList.remove("crack"),340);
+  tone(1500,.05,"square",-1100,.04);setTimeout(()=>tone(420,.12,"sawtooth",-240,.04),40);
+  for(let i=0;i<n;i++){const c=document.createElement("i"),sz=3+Math.round(Math.random()*5);c.className="hpchunk";
+    Object.assign(c.style,{left:(x0+Math.random()*Math.max(4,x1-x0))+"px",top:(r.top+Math.random()*r.height)+"px",width:sz+"px",height:Math.max(2,sz-1-Math.round(Math.random()*2))+"px",background:cols[i%cols.length]});
+    document.body.appendChild(c);const dx=(Math.random()-.3)*70,up=10+Math.random()*26,down=60+Math.random()*90;
+    c.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${dx*.45}px,${-up}px) rotate(${Math.random()*180}deg)`,opacity:1,offset:.3},{transform:`translate(${dx}px,${down}px) rotate(${200+Math.random()*360}deg)`,opacity:0}],{duration:650+Math.random()*350,easing:"cubic-bezier(.3,.1,.6,1)"}).finished.then(()=>c.remove())}}
+/* ---------- juice kit: fireworks ---------- */
+const FW={parts:[],cv:null,run:false};
+function fwCanvas(){if(FW.cv&&FW.cv.isConnected)return FW.cv;const c=document.createElement("canvas");c.className="fwk";c.setAttribute("aria-hidden","true");$("game").appendChild(c);FW.cv=c;return c}
+function fireworks(fx,fy,cols,n=60,spd=1){if(reduce)return;const c=fwCanvas(),W=c.clientWidth/3,H=c.clientHeight/3;
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(.5+Math.random()*1.4)*spd;FW.parts.push({x:fx*W,y:fy*H,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.3,life:1,dec:.006+Math.random()*.012,col:cols[i%cols.length],sz:Math.random()<.25?2:1})}
+  if(!FW.run){FW.run=true;requestAnimationFrame(fwStep)}}
+function fwStep(){const c=fwCanvas(),W=Math.max(1,Math.round(c.clientWidth/3)),H=Math.max(1,Math.round(c.clientHeight/3));if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const x=c.getContext("2d");x.clearRect(0,0,W,H);
+  FW.parts=FW.parts.filter(p=>(p.life-=p.dec)>0);
+  for(const p of FW.parts){p.vy+=.025;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;if(p.life<.35&&Math.random()<.4)continue;x.globalAlpha=Math.min(1,p.life*1.6);x.fillStyle=p.col;x.fillRect(Math.round(p.x),Math.round(p.y),p.sz,p.sz)}
+  x.globalAlpha=1;if(FW.parts.length)requestAnimationFrame(fwStep);else{FW.run=false;x.clearRect(0,0,W,H)}}
+function fwShow(cols,bursts=3,ms=900,n=55){for(let i=0;i<bursts;i++)setTimeout(()=>{fireworks(.2+Math.random()*.6,.18+Math.random()*.35,cols,n,1+Math.random()*.4);tone(1200+Math.random()*900,.06,"square",-900,.025);setTimeout(()=>tone(160,.25,"triangle",-60,.04),60)},i*ms/Math.max(1,bursts-1)*(bursts>1?1:0))}
+const GOLDS=["#f2c45a","#fff0b8","#b9832f","#e4ddf2"],RAINBOW=["#e0507a","#f2c45a","#7fd6a0","#7fb2e0","#e4ddf2","#ff8fae","#fff0b8"];
+function fightWonFx(){if(reduce)return;fwShow(["#f2c45a","#fff0b8","#e0507a","#e4ddf2"],4,1100,60);coinFly(6);stage.classList.add("zoom");setTimeout(()=>stage.classList.remove("zoom"),900);
+  [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.22,"triangle",0,.045),i*90))}
+
+/* ---------- npc idle animation (cashier, fortune machine) ---------- */
+function blinkRows(rows,cells){const g=rows.map(r=>r.split(""));cells.forEach(([y,x0,x1,ch])=>{for(let i=x0;i<=x1;i++)if(g[y]&&g[y][i]!==undefined&&g[y][i]!==".")g[y][i]=ch});return g.map(r=>r.join(""))}
+let DBLINK=null,HBLINK=null;
+const dealerBlink=()=>DBLINK||(DBLINK=blinkRows(SP.DEALER,[[13,18,20,"9"],[13,23,25,"9"],[14,18,20,"9"],[14,23,25,"9"],[15,18,20,"0"],[15,23,25,"0"],[16,18,20,"9"],[16,23,25,"9"]]));
+const houseBlink=()=>HBLINK||(HBLINK=blinkRows(SP.HOUSE,[[20,21,23,"9"],[20,29,31,"9"],[21,21,25,"9"],[21,27,31,"9"],[21,21,23,"0"],[21,29,31,"0"]]));
+function npcAnim(cv,draw){let nb=performance.now()+1200,bt=0,last=0;const step=t=>{if(!cv.isConnected)return;if(t-last>70){last=t;if(t>nb){bt=t+150;nb=t+1800+Math.random()*3200;if(Math.random()<.25)nb=t+330}
+    draw(cv,{blink:t<bt,bob:reduce?0:Math.round(Math.sin(t/480)*1.4),f:Math.floor(t/320),t})}requestAnimationFrame(step)};requestAnimationFrame(step)}
+
+/* ---------- shop: bought cards fly into the deck ---------- */
+function flyToDeck(cv,from,isCard=true){const tgt=$(isCard?"purseDeck":"purseGold");if(!tgt||!from||reduce){if(tgt&&isCard)tgt.textContent=S.cards.length;return}
+  const to=tgt.getBoundingClientRect();cv.className="flycard";cv.setAttribute("aria-hidden","true");Object.assign(cv.style,{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px"});document.body.appendChild(cv);
+  const dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2);
+  if(isCard)tgt.textContent=S.cards.length-1;if(!sfxPlay("deal",.8))tone(320,.16,"triangle",520,.04);
+  cv.animate([{transform:"translate(0,0) rotate(0) scale(1)"},{transform:`translate(${dx*.4}px,${dy*.4-110}px) rotate(-190deg) scale(.85)`,offset:.45},{transform:`translate(${dx}px,${dy}px) rotate(-360deg) scale(.12)`,opacity:.85}],{duration:720,easing:"cubic-bezier(.45,0,.55,1)"}).finished.then(()=>{
+    cv.remove();const t2=$(isCard?"purseDeck":"purseGold");if(t2){if(isCard)t2.textContent=S.cards.length;popEl(t2)}sfx.card();tone(990,.07,"square",250,.04);setTimeout(()=>tone(1320,.09,"triangle",0,.035),70);sparks(to.left+to.width/2,to.top+to.height/2,"#f2c45a",12)})}
+
+/* ---------- fortune machine: tiers, flip and pack rip ---------- */
+const FTIER={common:{n:"Common",cols:["#b4a8d8","#e4ddf2","#6a5bb8"]},rare:{n:"Rare",cols:GOLDS},legend:{n:"Legendary",cols:RAINBOW}};
+function rollTier(){const r=Math.random();return r<.09?"legend":r<.35?"rare":"common"}
+function fortuneDraw(){const used=new Set();return [0,1,2].map(()=>{let t=rollTier(),pool=FORTUNES.filter(f=>f.t===t&&!used.has(f));if(!pool.length)pool=FORTUNES.filter(f=>!used.has(f));const f=pickOne(pool);used.add(f);return f})}
+let revealing=false;
+async function fortuneReveal(f,btn){if(revealing)return;revealing=true;const from=btn.querySelector("canvas").getBoundingClientRect();scr.querySelectorAll("button").forEach(b=>b.disabled=true);
+  const big=f.t!=="common",T=FTIER[f.t];
+  const ov=document.createElement("div");ov.className="reveal t-"+f.t;ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Your fortune");
+  ov.innerHTML=`<div class="rays"></div><div class="rwrap"><div class="rcard"><div class="rface rback"></div><div class="rface rfront"></div></div>${big?`<div class="pack"><div class="ptop"></div><div class="pbody"><b>?</b></div></div>`:""}</div><div class="rtext"><b class="rtier">${T.n}</b><h2></h2><p></p><div class="rgo"></div></div>`;
+  $("game").appendChild(ov);ov.querySelector(".rback").appendChild(cardCanvas({down:true}));ov.querySelector(".rfront").appendChild(cardCanvas({joker:f.j}));
+  ov.querySelector("h2").textContent=f.n;ov.querySelector("p").textContent=f.d;
+  const wrap=ov.querySelector(".rwrap"),card=ov.querySelector(".rcard"),to=wrap.getBoundingClientRect();
+  if(!reduce)await wrap.animate([{transform:`translate(${from.left+from.width/2-(to.left+to.width/2)}px,${from.top+from.height/2-(to.top+to.height/2)}px) scale(${from.width/to.width})`},{transform:"none"}],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)"}).finished;
+  if(big){const pack=ov.querySelector(".pack");if(big&&!reduce){card.style.visibility="hidden";
+      for(let i=1;i<=3;i++){pack.className="pack charge"+i;tone([220,330,494][i-1]*(f.t==="legend"?1.26:1),.22,"square",80,.05);fireworks(.5,.42,T.cols,8+i*6,.5);await zz(i===3?520:430)}
+      ov.appendChild(Object.assign(document.createElement("div"),{className:"rflash"}));tone(1600,.08,"sawtooth",-1200,.06);sfx.glass();
+      pack.querySelector(".ptop").animate([{transform:"none"},{transform:"translate(-30%,-260%) rotate(-38deg)",opacity:0}],{duration:650,easing:"cubic-bezier(.2,.7,.3,1)",fill:"forwards"});
+      pack.querySelector(".pbody").animate([{transform:"none"},{transform:"translateY(140%) rotate(6deg)",opacity:0}],{duration:700,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"});
+      card.style.visibility="";card.animate([{transform:"translateY(30%) scale(.6)"},{transform:"translateY(-12%) scale(1.25)",offset:.55},{transform:"none"}],{duration:620,easing:"cubic-bezier(.2,.9,.3,1.2)"});
+      ov.classList.add("burst");await zz(380)}else pack.remove()}
+  card.classList.add("flip");if(!sfxPlay("flip",.9))tone(700,.08,"triangle",300,.04);
+  await zz(reduce?0:380);
+  if(big){fwShow(T.cols,f.t==="legend"?6:3,f.t==="legend"?1500:800,f.t==="legend"?70:50);sfx.chord();if(f.t==="legend")[784,988,1175,1568,1976].forEach((q,i)=>setTimeout(()=>tone(q,.3,"triangle",0,.04),300+i*110));shake(f.t==="legend"?2:1)}
+  else{fireworks(.5,.42,T.cols,26,.6);sfx.chord()}
+  f.f();ov.querySelector(".rtext").classList.add("on");
+  const go=textBtn(`Continue: ${nextLabel()} →`,()=>{ov.remove();revealing=false;advance()});go.className="btn";ov.querySelector(".rgo").appendChild(go);setTimeout(()=>go.focus({preventScroll:true}),200)}
+
+/* ---------- the slot ---------- */
+const SYMROWS={
+  "7":["..............","..RRRRRRRRRR..",".RyRRRRRRRRRr.",".RRrrrrrrRRRr.","........RRRr..",".......RRRr...","......RRRr....",".....RRRr.....",".....RRRr.....","....RRRr......","....RRRr......","....RRr.......","....rrr.......",".............."],
+  cherry:["........gg....",".......g.g....","......g...g...",".....g.....g..","....g......g..","...g.......g..","..RRR.....RRR.",".RRyRR...RRyRR",".RyRRR...RyRRR",".RRRRr...RRRRr",".RRRRr...RRRRr","..RRr.....RRr.","..............",".............."],
+  bell:["......gg......",".....gGGg.....","....gGyGGg....","....gGyGGg....","...gGyGGGGg...","...gGyGGGGg...","...gGGGGGGg...","..gGGGGGGGGg..","..gGGGGGGGGg..",".gggggggggggg.",".nnnnnnnnnnnn.","......gg......","......nn......",".............."],
+  bar:["..............","..............","..............",".OOOOOOOOOOOO.",".OGGGGGGGGGGO.",".OgOOgOgOOgGO.",".OgOgOgOgOOGO.",".OgOOgOOOgOGO.",".OgOgOgOgOgGO.",".OgOOgOgOgOGO.",".OGGGGGGGGGGO.",".OOOOOOOOOOOO.","..............",".............."],
+  mask:["..............","....CCCCCC....","...CCCCCCCc...","..CCCCRCCCCc..","..COOCCCOOCc..","..COGCCCOGCc..","..CCCCCCCCCc..","..CCCCCCCCCc..","..COCCCCCOCc..","...CCOOOOCc...","...CCCCCCcc...","....CCCCcc....",".....cccc.....",".............."],
+  skull:["..............","....BBBBBB....","...BBBBBBBB...","..BBBBBBBBBB..","..BOOBBBBOOB..","..BOOBBBBOOB..","..BBBBOOBBBB..","...BBBOOBBB...","....BBBBBB....","....BOBBOB....","....BOBBOB....",".....BBBB.....","..............",".............."]};
+const SYMW={"7":2,cherry:5,bell:4,bar:4,mask:1.4,skull:2.6};
+function symCanvas(k){const r=SYMROWS[k],c=mk(14,14);spr(c.getContext("2d"),r,0,0);return c}
+function rollSym(){let n=Math.random()*Object.values(SYMW).reduce((a,b)=>a+b,0);for(const [k,w] of Object.entries(SYMW)){if((n-=w)<0)return k}return "cherry"}
+const SLOTPAY={
+  "7":{n:"JACKPOT",d:"+40 gold",f:()=>{S.gold+=40;coinFly(8)},tier:"legend"},
+  mask:{n:"The House smiles",d:"a free joker",f:()=>{const free=Object.keys(JOKERS).filter(j=>!S.jokers.includes(j));if(free.length&&S.jokers.length<5)S.jokers.push(pickOne(free));else S.gold+=25},tier:"rare"},
+  bar:{n:"Bars",d:"+15 gold",f:()=>{S.gold+=15;coinFly(4)},tier:"rare"},
+  bell:{n:"Bells",d:"a random card gets an upgrade",f:()=>{const c=pickOne(S.cards.filter(c=>!c.up&&c.s!=="blight"));if(c)c.up=pickOne(Object.keys(UPG))},tier:"rare"},
+  cherry:{n:"Cherries",d:"heal 12 HP",f:()=>{S.hp=Math.min(S.maxHp,S.hp+12)},tier:"common"},
+  skull:{n:"Three skulls",d:"a curse joins your deck",f:()=>{const k=pickOne(Object.keys(BLIGHT));S.cards.push(newCard(k,"blight"))},bad:true}};
+const slotCost=()=>S.slot.pulls<1?0:3+S.slot.pulls*2;
+function showSlots(){music("read");S.slot={pulls:0,busy:false,last:["7","bell","cherry"]};
+  show(`<h2>The Slot</h2><div class="slotm" id="slotm"><div class="smtop">${"<i></i>".repeat(9)}</div><div class="reels">${[0,1,2].map(i=>`<div class="reel" id="reel${i}"><div class="strip" id="strip${i}"></div></div>`).join("")}<div class="payline" aria-hidden="true"></div></div><button class="lever" id="lever" type="button" aria-label="Pull the lever"><i></i></button></div>
+    <p class="slotmsg" id="slotmsg" aria-live="polite">The first pull is on the House.</p><p class="purse" id="slotPurse"></p><div class="leaverow" id="slLeave"></div>
+    <details class="drawer"><summary>Paytable <span>what three of a kind pays</span></summary><div class="paytab">7 7 7: +40 gold<br>Three masks: a free joker<br>Three bars: +15 gold<br>Three bells: upgrade a random card<br>Three cherries: heal 12<br>Any pair: +4 gold (pair of 7s: +10)<br>Three skulls: a curse joins your deck</div></details>`);
+  [0,1,2].forEach(i=>slotStrip(i,[rollSym(),S.slot.last[i],rollSym()]));
+  $("lever").onclick=slotPull;const lv=$("slLeave");lv.appendChild(Object.assign(textBtn("",slotPull,"btn"),{id:"pullBtn"}));lv.appendChild(textBtn(`Next: ${nextLabel()} →`,advance,"btn alt leave"));slotUi();
+  const lights=[...document.querySelectorAll(".smtop i")];let k=0;const lt=setInterval(()=>{if(!lights[0].isConnected){clearInterval(lt);return}k++;lights.forEach((l,i)=>l.classList.toggle("on",S.slot.busy?Math.random()<.5:(i+k)%3===0))},S.slot.busy?90:300);
+  setTimeout(()=>$("pullBtn")?.focus({preventScroll:true}),60)}
+function slotUi(){const c=slotCost(),pb=$("pullBtn");if(!pb)return;$("slotPurse").innerHTML=`${CHIP}<b id="purseGold">${S.gold}</b> gold · HP ${S.hp} / ${S.maxHp} · Deck ${S.cards.length} cards`;
+  const max=S.slot.pulls>=4;pb.textContent=max?"The machine is dry":c?`Pull · ${c} gold`:"Pull · free";pb.disabled=S.slot.busy||max||S.gold<c;$("lever").disabled=pb.disabled}
+function slotStrip(i,syms){const st=$("strip"+i),h=$("reel"+i).clientHeight/3;st.innerHTML="";syms.forEach(k=>{const c=symCanvas(k);c.style.height=h+"px";st.appendChild(c)});st.style.transform="translateY(0)";return h}
+async function slotPull(){const c=slotCost();if(S.slot.busy||S.slot.pulls>=4||S.gold<c)return;S.slot.busy=true;S.gold-=c;S.slot.pulls++;slotUi();
+  $("lever").classList.add("pull");setTimeout(()=>$("lever")?.classList.remove("pull"),450);tone(140,.15,"square",-60,.05);sfxPlay("dice",.7);
+  $("slotmsg").className="slotmsg";$("slotmsg").textContent="…";[0,1,2].forEach(i=>$("reel"+i).classList.remove("hit","bad"));
+  const res=[rollSym(),rollSym(),rollSym()],tick=setInterval(()=>tone(1800+Math.random()*400,.015,"square",0,.015),70);
+  await Promise.all([0,1,2].map(async i=>{const pre=[S.slot.last[i]],L=18+i*6;for(let n=0;n<L;n++)pre.push(rollSym());pre.push(res[i],rollSym());
+    const strip=[rollSym(),...pre],h=slotStrip(i,strip),dist=(strip.length-3)*h;
+    if(!reduce)await $("strip"+i).animate([{transform:"translateY(0)"},{transform:`translateY(${-dist}px)`}],{duration:1100+i*520,easing:"cubic-bezier(.12,.55,.22,1.04)",fill:"forwards"}).finished;else $("strip"+i).style.transform=`translateY(${-dist}px)`;
+    tone(90,.12,"square",-30,.07);shake(1)}));
+  clearInterval(tick);S.slot.last=res;
+  const cnt={};res.forEach(k=>cnt[k]=(cnt[k]||0)+1);const three=Object.keys(cnt).find(k=>cnt[k]===3),pair=Object.keys(cnt).find(k=>cnt[k]===2);
+  const msg=$("slotmsg");
+  if(three){const P=SLOTPAY[three];P.f();[0,1,2].forEach(i=>$("reel"+i).classList.add(P.bad?"bad":"hit"));
+    if(P.bad){msg.className="slotmsg bad";msg.innerHTML=`<b>${P.n}.</b> ${P.d[0].toUpperCase()+P.d.slice(1)}.`;flash("#e0507a",.3);tone(70,.8,"sawtooth",-30,.07);houseLaugh&&setTimeout(()=>floater("HA! HA!","mid","#f2c45a"),100)}
+    else{msg.innerHTML=`<b>${P.n}!</b> ${P.d[0].toUpperCase()+P.d.slice(1)}.`;fwShow(FTIER[P.tier].cols,P.tier==="legend"?6:3,P.tier==="legend"?1600:800,60);sfx.chord();if(three==="7"){stamp("JACKPOT","#f2c45a","win");shake(3);flash("#f2c45a",.35)}}}
+  else if(pair){if(pair==="skull"){S.hp=Math.max(1,S.hp-3);msg.className="slotmsg bad";msg.innerHTML="<b>Two skulls.</b> The machine bites you for 3 HP.";tone(90,.4,"sawtooth",-20,.06)}
+    else{const g=pair==="7"?10:4;S.gold+=g;coinFly(Math.min(4,g/2));msg.innerHTML=`<b>A pair.</b> +${g} gold.`;fireworks(.5,.35,GOLDS,24,.6);[0,1,2].forEach(i=>{if(res[i]===pair)$("reel"+i).classList.add("hit")});sfx.coin()}}
+  else{msg.textContent="Nothing. The House keeps it.";tone(180,.3,"triangle",-90,.04)}
+  S.slot.busy=false;slotUi();render()}
+/* ---------- the second seat: your last run ---------- */
+let LASTRUN=null;try{LASTRUN=JSON.parse(localStorage.getItem("bust-lastrun")||"null")}catch(e){}
+function saveLastRun(outcome){if(S.duel||!S.cards)return;LASTRUN={cards:S.cards.map(c=>({r:c.r,s:c.s,up:c.up||null})),jokers:[...S.jokers],floor:S.fight+1,won:S.won,asc:S.asc||0,outcome,beaten:false};try{localStorage.setItem("bust-lastrun",JSON.stringify(LASTRUN))}catch(e){}}
+const saveLR=()=>{try{localStorage.setItem("bust-lastrun",JSON.stringify(LASTRUN))}catch(e){}};
+const ghostDeck=()=>shuffle(LASTRUN.cards.map(c=>({r:c.r,s:c.s,up:c.up})));
+function seatDesc(){if(!LASTRUN||LASTRUN.beaten)return["The second seat","Empty. Finish a run and whoever you were will be waiting here."];
+  const L=LASTRUN,curses=L.cards.filter(c=>c.s==="blight").length;
+  return["Your last run",`The Gambler you were ${L.outcome==="won"?"when you broke the House":`when ${FOES.house&&L.floor>=5?"the House":"floor "+L.floor} took you`}, holding the ${L.cards.length}-card deck you finished with${curses?`, ${curses} curse${curses>1?"s":""} included`:""}. Beat it to keep one of its cards.`]}
+function startDuel(){if(!LASTRUN||LASTRUN.beaten)return;newRun("gambler",false);S.duel=true;S.route=["ghost"];trailKey="";startFight()}
+function duelWin(){const L=LASTRUN;L.beaten=true;saveLR();music("win");
+  const pool=shuffle(L.cards.filter(c=>c.s!=="blight")).slice(0,3);
+  show(`<h1>YOU BEAT YOURSELF</h1><p>The other chair goes still. Take one of its cards into your next run.</p><div class="picks" id="picks"></div>`);
+  const p=$("picks");pool.forEach(c=>{const cd=newCard(c.r,c.s,c.up);p.appendChild(pickBtn(cardCanvas(cd),"jc",cardName(cd),cardInfo(cd).replace(/<[^>]+>/g,""),()=>{try{localStorage.setItem("bust-heirloom",JSON.stringify({r:c.r,s:c.s,up:c.up}))}catch(e){}showTitle()}))});
+  if(!pool.length)p.appendChild(pickBtn(maskArt(),"sp","Title screen","Nothing worth keeping.",showTitle))}
+function duelLoss(){S.over=true;music("over");
+  show(`<h1 class="threat">BEATEN BY YOURSELF</h1><p>Your last run takes the pot. It stays in the cracked seat, waiting.</p><div class="picks" id="picks"></div>`);
+  const p=$("picks");p.appendChild(pickBtn(seatArt(),"gun","Sit across again","Same deck against you, fresh deck for you.",startDuel));p.appendChild(pickBtn(maskArt(),"sp","Title screen","Leave the table for now.",showTitle))}
+/* ---------- story beat 1: the credits stutter ---------- */
+const BEAT={one:false};try{BEAT.one=localStorage.getItem("bust-beat1")==="1"}catch(e){}
+function setBeat1(on){BEAT.one=on;try{localStorage.setItem("bust-beat1",on?"1":"0")}catch(e){}}
+function seatArt(){const W=32,H=59,c=mk(W,H),x=c.getContext("2d");
+  for(let y=4;y<34;y++)for(let i=5;i<27;i++){const dx=(i+.5-16)/11,dy=y<15?(y-15)/11:0,d=dx*dx+dy*dy;if(d>1)continue;rect(x,i,y,1,1,d>.8?"g":dx<-.35?"w":"W")}
+  for(const [a,b] of [[11,14],[21,14],[16,20],[11,26],[21,26]]){rect(x,a,b,1,1,"G");rect(x,a,b+1,1,1,"n")}
+  rect(x,3,34,26,7,"W");rect(x,3,34,26,1,"w");rect(x,3,40,26,1,"g");rect(x,3,34,1,7,"g");rect(x,28,34,1,7,"g");
+  for(const [lx,h] of [[5,17],[25,17],[10,13],[21,13]]){rect(x,lx,41,2,h,"g");rect(x,lx+1,41,1,h,"n")}
+  const cr=[[17,5],[16,6],[16,7],[17,8],[18,9],[17,10],[16,11],[15,12],[15,13],[16,14],[17,15],[17,16],[16,17],[14,18],[13,19],[14,20],[15,21],[15,22],[14,23],[13,24],[14,25],[15,26],[16,27],[16,28],[15,29],[14,30],[14,31],[15,32],[16,33],[16,34],[17,35],[18,36],[18,37],[17,38],[17,39],[18,40]];
+  cr.forEach(([a,b])=>{rect(x,a,b,1,1,"O");rect(x,a+1,b,1,1,"q")});
+  [[18,17],[19,18],[20,18],[12,24],[11,25],[10,25],[19,36],[20,37]].forEach(([a,b])=>rect(x,a,b,1,1,"O"));
+  [[16,17],[14,23],[15,29],[17,35]].forEach(([a,b])=>rect(x,a,b,1,1,"r"));
+  return c}
+const zz=ms=>new Promise(r=>setTimeout(r,ms));
+let beatOn=false;
+async function firstBeat(){if(beatOn)return;beatOn=true;hideScreen();hideTip&&hideTip();if(S)S.phase="idle";S.devAuto=null;music("win");
+  const foes=Object.entries(FOES).filter(([k])=>k!=="house").map(([,f])=>f.n).join("<br>");
+  const w=document.createElement("div");w.className="beat";w.setAttribute("role","dialog");w.setAttribute("aria-label","Credits");
+  w.innerHTML=`<div class="roll"><div class="rollin"><h2>BUST</h2><p>v0.1</p><p><b>THE GAMBLER</b><br>you</p><p><b>THE PUPPETS</b><br>${foes}</p>
+    <p><b>MUSIC</b><br>Makoto Hiramatsu<br>Clement Panchout</p><p><b>SOUND</b><br>JDSherbert<br>NSFRL</p><p><b>CARDS AND SPRITES</b><br>Art_Bickles<br>Sagak Art (Pururu)</p>
+    <p><b>THE HOUSE</b><br>The House</p><p><b>THANK YOU FOR PLAYING</b></p><p>you are free to leave the table</p><p>&nbsp;</p><p>&nbsp;</p></div></div>
+    <div class="beatmask" aria-hidden="true"></div><p class="beatline" aria-live="polite"></p>`;
+  stage.appendChild(w);
+  const roll=w.querySelector(".rollin"),vh=w.offsetHeight,rh=roll.offsetHeight,DUR=reduce?6000:15000;
+  const an=roll.animate([{transform:`translateY(${vh}px)`},{transform:`translateY(${-rh}px)`}],{duration:DUR,easing:"linear",fill:"forwards"});
+  await zz(DUR*.6);
+  /* the stutter */
+  an.pause();const t0=an.currentTime;const me=musicEl;musicKey=null;musicEl=null;
+  if(me){try{me.playbackRate=.5}catch(e){}setTimeout(()=>{try{me.pause()}catch(e){}},240)}
+  for(let i=0;i<6;i++){an.currentTime=t0-(i%2?60:320);w.classList.add("glitch");tone(48+i*9,.06,"square",0,.05);await zz(70+Math.random()*120);w.classList.remove("glitch");await zz(50+Math.random()*190)}
+  an.currentTime=t0-1100;w.classList.add("glitch");tone(38,.5,"sawtooth",-14,.07);await zz(160);w.classList.remove("glitch");await zz(900);
+  w.classList.add("dark");await zz(1200);
+  /* the mask turns to look at you */
+  const bm=w.querySelector(".beatmask"),mc=maskArt({look:-3});bm.appendChild(mc);bm.style.transform="perspective(420px) rotateY(-80deg)";
+  requestAnimationFrame(()=>bm.classList.add("on"));await zz(2000);
+  for(const [deg,lk,ms] of [[-56,-3,520],[-60,-3,150],[-31,-2,700],[-35,-2,130],[-9,-1,800]]){bm.style.transform=`perspective(420px) rotateY(${deg}deg)`;maskArt({look:lk},mc);tone(64,.05,"square",0,.035);await zz(ms)}
+  bm.style.transform="perspective(420px) rotateY(0deg)";maskArt({look:0,eye:"R"},mc);flash("#e0507a",.22);tone(55,1.8,"sawtooth",-10,.07);buzz(80);
+  await zz(260);maskArt({look:0},mc);await zz(1500);maskArt({blink:1},mc);await zz(140);maskArt({look:0},mc);await zz(800);
+  const ln=w.querySelector(".beatline");ln.textContent="Sit back down.";ln.classList.add("on");await zz(2600);
+  setBeat1(true);w.classList.add("out");await zz(950);w.remove();beatOn=false;showTitle();renderDev()}
+/* ---------- dev mode (v0.1 testing) ---------- */
+function devSection(t,btns,tip){return `<section><h3>${t}</h3>${tip?`<p class="dvtip">${tip}</p>`:""}<div class="dvb">${btns.map(([id,l,on])=>`<button type="button" data-dev="${id}"${on!=null?` aria-pressed="${!!on}"`:""}>${l}</button>`).join("")}</div></section>`}
+const devStatus=()=>`${S.enemy?S.enemy.n+" "+Math.max(0,S.enemy.hp)+"/"+S.enemy.max:"-"} · You ${S.hp??"-"}/${S.maxHp??"-"} · Phase ${S.phase||"-"} · Dread ${Math.round(S.dread||0)} · Rot ${rotStage()}${S.devRot!=null?" (forced)":""} · Music ${musicKey||"none"}${LOCAL?"":" (silent here)"}`;
+let devNoteT=0;function devNote(t){const n=document.querySelector("#dev .dvnote");if(n){n.textContent=t;clearTimeout(devNoteT);devNoteT=setTimeout(()=>{n.textContent=""},2500)}}
 function renderDev(){const d=$("dev");if(d.hidden)return;
   const fights=FLOORS.map((f,i)=>[`floor:${i}`,`Floor ${i+1}${f.boss?" boss":f.mini?" mini":""}`]);
-  d.innerHTML=`<header><b>Dev menu</b><button type="button" data-dev="close" aria-label="Close dev menu">Close</button></header>
-  <p class="dvs">${S.enemy?S.enemy.n:"-"} · HP ${S.hp}/${S.maxHp} · Dread ${Math.round(S.dread||0)} · Rot ${rotStage()}${S.devRot!=null?" (forced)":""} · Music ${musicKey||"none"}${LOCAL?"":" (silent here)"}</p>
-  ${devSection("Fight",[["win","Win this fight"],["lose","Lose this fight"],["heal","Full heal"],["hurt","Take 10"],["god",S.god?"God mode: on":"God mode: off"],["gold","+50 gold"]])}
-  ${devSection("Go to",[...fights,["shop","Cashier's Cage"],["read","Fortune Machine"],["title","Title screen"]])}
-  ${devSection("Enemy",Object.entries(FOES).map(([k,f])=>[`foe:${k}`,f.n]))}
+  d.innerHTML=`<header><b>Dev mode</b><span class="grip">drag to resize</span><button type="button" data-dev="close" aria-label="Turn dev mode off">Off</button></header>
+  <p class="dvs">${devStatus()}</p><p class="dvnote" aria-live="polite"></p>
+  ${devSection("Map",[["next","Next stop"],["shop","Cashier's Cage"],["read","Fortune Machine"],["slots","The Slot"],["title","Title screen"]],"Click any stop on the map in the top bar to jump straight there.")}
+  ${devSection("This hand",[["rig:win","Win hand"],["rig:lose","Lose hand"],["rig:push","Push"],["deal","Deal new hand"]],"Rigs the puppet's cards, then plays it out, so your own hand still scores for real.")}
+  ${devSection("Auto-play",[["auto:off","Off",!S.devAuto],["auto:win","Win every hand",S.devAuto==="win"],["auto:lose","Lose every hand",S.devAuto==="lose"]],"Keeps playing hands until the fight ends. Stops at shops and reward screens.")}
+  ${devSection("Fight",[["win","Win fight now"],["lose","Lose fight now"],["god",S.god?"God mode: on":"God mode: off",!!S.god],["gold","+50 gold"]])}
+  ${devSection("Damage enemy",[["ehit:5","-5"],["ehit:10","-10"],["ehit:25","-25"],["eto:half","To half"],["eto:1","To 1 HP"],["eheal","Full HP"]])}
+  ${devSection("Damage me",[["hurt:5","-5"],["hurt:10","-10"],["hurt:20","-20"],["hpto:1","To 1 HP"],["heal","Full heal"]])}
+  ${devSection("Juice",[["fx:fight","Fight won"],["fx:died","Death screen"],["fx:fw","Fireworks"],["fort:common","Fortune: common"],["fort:rare","Fortune: rare"],["fort:legend","Fortune: legendary"]])}
+  ${devSection("Story",[["beat","Play first beat"],["beatflag",BEAT.one?"Cracked seat: on":"Cracked seat: off",BEAT.one],["duel","Duel last run"],["lrclear","Clear last run"]])}
+  ${devSection("Go to fight",fights)}
+  ${devSection("Swap enemy",Object.entries(FOES).map(([k,f])=>[`foe:${k}`,f.n]))}
   ${devSection("Dread",[["dread:0","0"],["dread:50","50"],["dread:75","75"],["dread:100","100 (puppet next hand)"],["puppet","Puppet now"]])}
   ${devSection("Big moments",[["fx:bust","BUST"],["fx:win","WIN"],["fx:defeat","LOST"],["fx:21","21!"],["fx:mask","Mask slips"],["fx:death","Puppet strings snap"]])}
   ${devSection("Look",[["rot:auto","Rot: auto"],["rot:0","Rot 0"],["rot:1","Rot 1"],["rot:2","Rot 2"]])}
@@ -1023,22 +1256,56 @@ function renderDev(){const d=$("dev");if(d.hidden)return;
   ${devSection("Cards",[["joker","Random joker"],["curse","Add curse"],["upgrade","Upgrade random card"],["face","Add K of Spades"],["reveal","Reveal enemy hand"]])}`;
   d.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>devDo(b.dataset.dev))}
 function devGoFight(n){S.fight=n;let c=-1;S.node=PATH.findIndex(t=>t==="f"&&++c===n);trailKey="";hideScreen();startFight()}
+function devJump(i){if(beatOn)return;if(!S.cards||!S.cards.length)newRun("gambler",false);const t=PATH[i],before=PATH.slice(0,i).filter(x=>x==="f").length;trailKey="";
+  if(t==="f")devGoFight(before);else{S.fight=Math.max(0,before-1);S.node=i;S.phase="idle";hideScreen();if(t==="shop")openShop();else if(t==="slot")showSlots();else showReading()}
+  renderTrail();renderDev()}
+function devNext(){hideScreen();S.phase="idle";trailKey="";if(S.node>=PATH.length-1){showWin();return}advance()}
+const devFake=(r,s="sword")=>({id:++uid,r,s,dev:true});
+function devCards(n){const out=[];while(n>10){out.push(devFake("K"));n-=10}if(n===1){out[out.length-1]=devFake("9");n=2}if(n>=2)out.push(devFake(String(n),"cup"));return out}
+async function devRig(kind){const e=S.enemy;if(!e||e.hp<=0||S.hp<=0)return devNote("No fight running");
+  if(S.phase==="done"){newHand();await zz(300)}
+  if(S.phase!=="player"||S.puppetHand)return devNote("Wait until it's your move");
+  if(S.splitQ){S.disc.push(S.splitQ);S.splitQ=null}S.handA=null;
+  const sleeve=e.sleeve;e.sleeve=false;let p=pTotal();
+  if(kind==="win")S.dHand=devCards(e.limit+5);
+  if(kind==="push")S.dHand=devCards(p);
+  if(kind==="lose"){if(p>=e.limit){S.hand.push(devFake("K"));render(true);await zz(300);await bustFx();await resolve();e.sleeve=sleeve;return}S.dHand=devCards(Math.min(e.limit,Math.max(p+1,18)))}
+  S.phase="dealer";S.reveal=true;render(true);log(`Dev: rigged a <b>${kind}</b>.`);await wait(450);await resolve();e.sleeve=sleeve}
+function devHitEnemy(n){const e=S.enemy;if(!e||e.hp<=0)return devNote("No enemy to hit");dmgEnemy(Math.max(0,n));render();
+  if(e.hp<=0&&!e.dying){S.won++;S.phase="done";deathFx();setTimeout(victory,1600)}}
+function devHurt(n){if(S.hp==null||S.hp<=0)return;dmgHero(n);render();if(S.hp<=0)setTimeout(gameOver,700)}
 function devDo(cmd){const [a,v]=cmd.split(":"),e=S.enemy;
-  if(a==="close"){$("dev").hidden=true;return}
+  if(a==="close"){setDev(false);return}
+  if(beatOn)return devNote("The beat is playing");
+  if(a==="beat"){if(!S.cards||!S.cards.length)newRun("gambler",false);firstBeat();return}
+  if(a==="duel"){if(!LASTRUN||LASTRUN.beaten){if(!S.cards||!S.cards.length)newRun("gambler",false);saveLastRun("lost")}LASTRUN.beaten=false;saveLR();startDuel();renderDev();return}
+  if(a==="lrclear"){LASTRUN=null;try{localStorage.removeItem("bust-lastrun")}catch(e){}if($("tmaskCv"))showTitle();renderDev();return}
+  if(a==="beatflag"){setBeat1(!BEAT.one);if(!scr.hidden&&$("tmaskCv"))showTitle();renderDev();return}
   if(!S.cards||!S.cards.length){if(a!=="mus"){newRun("gambler",false)}}
-  if(a==="win"&&e){e.hp=0;S.won++;deathFx();S.phase="done";render();setTimeout(victory,1600)}
+  if(a==="win"&&e&&e.hp>0){e.hp=0;S.won++;deathFx();S.phase="done";render();setTimeout(victory,1600)}
   if(a==="lose"){S.hp=0;render();gameOver()}
+  if(a==="rig")devRig(v).then(renderDev);
+  if(a==="deal"&&e&&e.hp>0&&scr.hidden&&["player","done"].includes(S.phase))newHand();
+  if(a==="auto"){S.devAuto=v==="off"?null:v}
+  if(a==="ehit")devHitEnemy(+v);
+  if(a==="eto"&&e&&e.hp>0){const tgt=v==="half"?Math.floor(e.max/2):+v;if(e.hp>tgt)devHitEnemy(e.hp-tgt);else{e.hp=tgt;render()}}
+  if(a==="eheal"&&e){e.hp=e.max;render()}
+  if(a==="hurt")devHurt(+v);
+  if(a==="hpto"&&S.hp>0){S.hp=+v;render()}
   if(a==="heal"){S.hp=S.maxHp;render()}
-  if(a==="hurt"){dmgHero(10);render()}
   if(a==="god"){S.god=!S.god}
   if(a==="gold"){S.gold+=50;render()}
+  if(a==="next")devNext();
   if(a==="floor")devGoFight(+v);
-  if(a==="foe"){S.route[S.fight]=v;hideScreen();startFight()}
+  if(a==="foe"){S.route[S.fight]=v;trailKey="";hideScreen();startFight()}
   if(a==="shop"){openShop()}
   if(a==="read"){showReading()}
-  if(a==="title"){showTitle()}
+  if(a==="slots"){S.phase="idle";showSlots()}
+  if(a==="title"){S.devAuto=null;showTitle()}
   if(a==="dread"){S.dread=0;S.puppet=false;addDread(+v);render()}
   if(a==="puppet"){S.puppet=false;if(S.phase==="player"||S.phase==="done"){S.hand=[];newHandNow()}}
+  if(a==="fort"){showReading();const ps=[...scr.querySelectorAll("#picks .pick")];if(ps[0]){const f=pickOne(FORTUNES.filter(q=>q.t===v));ps[0].onclick=()=>fortuneReveal(f,ps[0]);ps[0].click()}}
+  if(a==="fx"&&v==="fight")fightWonFx();if(a==="fx"&&v==="fw")fwShow(RAINBOW,4,1200,70);if(a==="fx"&&v==="died")deathScreen(()=>{});
   if(a==="fx"){if(v==="bust")bigResult("bust");if(v==="win")bigResult("win");if(v==="defeat")bigResult("defeat");if(v==="21")moment21();
     if(v==="mask"&&e){if(e.key!=="house"){S.route[S.fight]="house";startFight()}S.enemy.hp=Math.floor(S.enemy.max/2);maskSlip();render()}
     if(v==="death"&&e){const keep=e.hp;e.hp=0;deathFx();setTimeout(()=>{e.hp=keep;e.dying=0;render()},1400)}}
@@ -1051,9 +1318,19 @@ function devDo(cmd){const [a,v]=cmd.split(":"),e=S.enemy;
   if(a==="reveal"){S.reveal=true;render()}
   renderDev()}
 function newHandNow(){S.puppet=true;S.dread=100;newHand()}
-$("devBtn").onclick=()=>{const d=$("dev");d.hidden=!d.hidden;renderDev()};
-addEventListener("keydown",ev=>{if(ev.key==="`"){ev.preventDefault();$("devBtn").click()}});
-setInterval(()=>{if(!$("dev").hidden){const s=$("dev").querySelector(".dvs");if(s)s.textContent=`${S.enemy?S.enemy.n:"-"} · HP ${S.hp}/${S.maxHp} · Dread ${Math.round(S.dread||0)} · Rot ${rotStage()}${S.devRot!=null?" (forced)":""} · Music ${musicKey||"none"}${LOCAL?"":" (silent here)"}`}},500);
+let DEV=false;try{DEV=localStorage.getItem("bust-dev")==="1"}catch(e){}
+function setDev(on){DEV=on;try{localStorage.setItem("bust-dev",on?"1":"0")}catch(e){}document.body.classList.toggle("devmode",on);const t=$("devToggle");t.setAttribute("aria-pressed",String(on));t.textContent="Dev mode: "+(on?"on":"off");$("dev").hidden=!on;if(!on&&S)S.devAuto=null;renderDev()}
+$("devToggle").onclick=()=>setDev(!DEV);
+{let gh=62;try{gh=+localStorage.getItem("bust-devgh")||62}catch(e){}const setGh=v=>{gh=Math.max(30,Math.min(85,v));document.documentElement.style.setProperty("--gh",gh+"vh")};setGh(gh);
+  $("dev").addEventListener("pointerdown",ev=>{const h=ev.target.closest(".dev>header");if(!h||ev.target.closest("button"))return;ev.preventDefault();const y0=ev.clientY,g0=gh;
+    const mv=e=>setGh(g0+(e.clientY-y0)/innerHeight*100),up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);try{localStorage.setItem("bust-devgh",gh)}catch(e){}};
+    addEventListener("pointermove",mv);addEventListener("pointerup",up)})}
+addEventListener("keydown",ev=>{if(ev.key==="`"){ev.preventDefault();setDev(!DEV)}});
+setInterval(()=>{if(!DEV)return;const s=$("dev").querySelector(".dvs");if(s)s.textContent=devStatus();
+  if(!S.devAuto||S.devBusy||beatOn||!scr.hidden||!S.enemy||S.enemy.hp<=0||S.hp<=0||S.over)return;
+  if(S.phase==="player"&&!S.puppetHand){S.devBusy=true;devRig(S.devAuto).finally(()=>{S.devBusy=false})}
+  else if(S.phase==="done"){newHand()}},600);
+setDev(DEV);
 $("deckBtn").onclick=()=>{if(scr.hidden&&S.cards)viewDeck(hideScreen)};
 $("rulesBtn").onclick=()=>{if(scr.hidden)showRules(hideScreen)};
 const trySkip=()=>{if(SKIPPABLE.includes(S.phase)||!$("tally").hidden){skipping=true;return true}return false};
