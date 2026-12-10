@@ -426,6 +426,8 @@ button,input,select{font-family:inherit}
 @media (pointer:coarse){.ctrl .acts .btn{min-height:44px!important;font-size:15px}}
 .ctrl .acts .btn{min-height:max(36px,3.2cqw);font-size:max(14px,1.2cqw)}
 .panel>.leave[data-esc],.panel>.btn.leave:last-child{position:sticky;bottom:10px;z-index:3;box-shadow:0 6px 0 #0008,0 0 0 4px var(--ink)}
+.shard{position:absolute;z-index:31;pointer-events:none;image-rendering:pixelated}
+.stage.hb20::after{animation-duration:.72s;box-shadow:inset 0 0 120px rgba(224,80,122,.6)}
 </style>
   <div class="screen" id="screen"></div>
   <aside class="dev" id="dev" hidden aria-label="Dev menu"></aside>
@@ -663,7 +665,7 @@ function burst(x,y,n,cols,spd=1,up=0){if(reduce)return;for(let i=0;i<n;i++){cons
 let jackpotUntil=0;
 function punch(s=1.035){if(reduce||!SET.shake)return;scene.animate([{transform:`scale(${s})`},{transform:"scale(1)"}],{duration:180,easing:"cubic-bezier(.2,.8,.3,1)"})}
 const HERO={idle:[0,1,2,3,4,5].map(f=>gamblerSp("idle",f)),attack:[0,1,2,3,4].map(f=>gamblerSp("attack",f)),hurt:[0,1].map(f=>gamblerSp("hurt",f)),win:[0,1,2,3].map(f=>gamblerSp("win",f)),bust:[0,1,2,3].map(f=>gamblerSp("bust",f))};
-try{window.__bust={attack:(w)=>attack(w),HERO,SP,spr,mk,S:()=>S,R:()=>render(),newCard:(r,s)=>newCard(r,s)}}catch(e){}
+try{window.__bust={eb:()=>ebox,attack:(w)=>attack(w),HERO,SP,spr,mk,S:()=>S,R:()=>render(),newCard:(r,s)=>newCard(r,s)}}catch(e){}
 function heroCanvas(){const r=HERO.idle[0],c=mk(r[0].length,r.length);spr(c.getContext("2d"),r,0,0);return c}
 
 /* ---------- scene ---------- */
@@ -763,7 +765,7 @@ function drawScene(){
     if(dr>=55&&!reduce){const ph=(t%16000)/16000;if(ph<.55){const hxp=Math.round(-30+ph/.55*380),r=SP.HOUSE;for(let y=0;y<12;y++)for(let i=0;i<24;i++)if(r[y][i]!==".")rect(sx,hxp+i,45+y,1,1,"O");if(((t/700)|0)%6){rect(sx,hxp+8,51,2,1,"R");rect(sx,hxp+14,51,2,1,"R")}}}
     if(dr>=75){const c=dr>=100?"R":"c";[[22,116],[44,116]].forEach(([px,py])=>{const X=px+Math.round(ho);for(let y=0;y<py;y+=1)rect(sx,X+Math.round(Math.sin((t/700)+y*.05)),y,1,1,c)});if(S.puppet)rect(sx,14+Math.round(ho),5,36,2,"g")}}
   if(S.dread>0){const hy=Math.round(4+(72-4)*Math.min(1,S.dread/100)),hx=32+Math.round(ho)+Math.round(Math.sin(t/650)*2);for(let y=0;y<hy;y++)rect(sx,hx,y,1,1,S.dread>=75?"R":"c");rect(sx,hx-1,hy,3,1,S.dread>=75?"R":"c")}
-  drawPile(t);
+  drawPile(t);drawMood(t);
   if(eshot)drawEShot(eshot.kind,eshot.k,t);
   if(shot!==null){const x0=50,y0=99,x1=ecx,y1=104,px=Math.round(x0+(x1-x0)*shot),py=Math.round(y0+(y1-y0)*shot-Math.sin(shot*Math.PI)*8),sp=((t/40)|0)%4;
     for(let k=1;k<5;k++)rect(sx,px-k*6,py+Math.round(Math.sin((shot-k*.03)*Math.PI)*k),2,1,k<3?"y":"c");
@@ -966,7 +968,7 @@ async function hit(forced){if(S.phase!=="player")return;S.hitThisHand=true;if(!f
   else if(t===21){render();moment21();setTimeout(stand,600)}
   else{if(risky)render();if(c.s==="blight"&&c.r==="!"){sfx.bust();shake(1);floater("It screams!","hero","#e0507a");log("A <b>Screamer</b>! You're forced to hit again.");setTimeout(()=>hit(true),650)}}
 }
-async function bustFx(){S.phase="busting";S.crack=true;render();{const cs=$("pCards").querySelectorAll("canvas"),last=cs[cs.length-1];if(last&&!reduce){last.classList.add("shatter")}
+async function bustFx(){S.phase="busting";S.crack=true;render();{const cs=$("pCards").querySelectorAll("canvas"),last=cs[cs.length-1];if(last&&!reduce)setTimeout(()=>shatterCard(last),260)
   if(!reduce){const m=maskArt({grin:1,eye:"R"});m.className="maskflash";stage.appendChild(m);setTimeout(()=>m.remove(),420)}}log(`<b>Bust on ${pTotal()}!</b>`);S.crack=false;bigResult("bust");
   await wait(240);
   [...$("pCards").children].forEach(c=>{c.style.setProperty("--dx",(Math.random()*160-80)+"px");c.style.setProperty("--dr",(Math.random()*100-50)+"deg");c.classList.add("scatter")});
@@ -1063,12 +1065,26 @@ function drawPile(t){if(!S.cards||!S.cards.length)return;const want=Math.min(30,
       rect(sx,Math.round(px)-3,Math.round(py)-1,7,3,"O");rect(sx,Math.round(px)-2,Math.round(py),5,1,p.c[0]);return}
     if(p.land&&!p.clink){p.clink=1;if(!reduce)tone(2600+row*120,.035,"triangle",-300,.025)}
     rect(sx,x-3,y-1,8,4,"O");rect(sx,x-2,y,6,2,p.c[1]);rect(sx,x-2,y,6,1,p.c[0]);rect(sx,x,y,1,1,p.c[2]);rect(sx,x+2,y+1,1,1,p.c[2])})}
+function shatterCard(c){if(!c.isConnected)return;const r=c.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+  const halves=[["polygon(0 0,58% 0,44% 46%,62% 100%,0 100%)",-1],["polygon(58% 0,100% 0,100% 100%,62% 100%,44% 46%)",1]];
+  halves.forEach(([cp,dir])=>{const h=document.createElement("canvas");h.width=c.width;h.height=c.height;h.getContext("2d").drawImage(c,0,0);h.className="shard";
+    Object.assign(h.style,{left:(r.left-sr.left)+"px",top:(r.top-sr.top)+"px",width:r.width+"px",height:r.height+"px",clipPath:cp});stage.appendChild(h);
+    h.animate([{transform:"translate(0,0) rotate(0)",filter:"brightness(1.8)"},{transform:`translate(${dir*10}px,-10px) rotate(${dir*6}deg)`,filter:"brightness(1.2)",offset:.2},{transform:`translate(${dir*46}px,${r.height*.9}px) rotate(${dir*38}deg)`,opacity:0,filter:"grayscale(1)"}],{duration:760,easing:"cubic-bezier(.4,0,.8,.6)"}).finished.then(()=>h.remove())});
+  c.style.visibility="hidden";sparks(r.left+r.width*.5,r.top+r.height*.45,"#ff6b8a",14);sparks(r.left+r.width*.5,r.top+r.height*.45,"#f3ead6",8);tone(1900,.05,"square",-1500,.05);setTimeout(()=>tone(700,.12,"sawtooth",-500,.04),50)}
 function puppetMood(t){if(atk||reduce||S.phase!=="player"||!S.enemy||S.enemy.hp<=0)return 0;const p=pTotal(),d=S.dHand&&S.dHand[0]?val(S.dHand[0]):7;
-  if(p>=17&&p<21)return 3+Math.sin(t/260)*1.2;            // leans in, hungry for a bust
-  if(p>=19||p-d>=6)return -2+Math.sin(t/45)*1.4;           // flinches back, nervous
+  if(p>=17&&p<21&&p<19)return 5+Math.sin(t/240)*1.6;     // leans in, hungry for a bust
+  if(p>=19||p-d>=6)return -4+Math.sin(t/38)*1.6;           // flinches back, nervous
   return 0}
-let hbT=0;setInterval(()=>{const on=S.phase==="player"&&!S.puppetHand&&scr.hidden&&S.hand&&S.hand.length&&[19,20].includes(pTotal());stage.classList.toggle("heartbeat",!!on&&!reduce);
-  if(musicEl&&!muted)musicEl.volume=on?SET.musVol*.45:SET.musVol;if(on){tone(52,.14,"sine",-8,.11);setTimeout(()=>tone(48,.12,"sine",-8,.08),180)}},950);
+function moodKind(){if(atk||S.phase!=="player"||!S.enemy||S.enemy.hp<=0)return null;const p=pTotal(),d=S.dHand&&S.dHand[0]?val(S.dHand[0]):7;return p>=17&&p<19?"hungry":(p>=19||p-d>=6)?"nervous":null}
+const MOFF=mk(14,16),MOX=MOFF.getContext("2d");
+function drawMood(t){const m=moodKind();if(!m||!ebox||reduce)return;const hx=ebox.x+ebox.w/2,hy=ebox.y;MOX.clearRect(0,0,14,16);const R=(x,y,w,h,c)=>rect(MOX,x,y,w,h,c);
+  if(m==="nervous"){const ph=(t%1000)/1000;if(ph>.8)return;const dy=Math.round(ph*4);R(2,0+dy,1,1,"O");R(1,1+dy,3,1,"O");R(0,2+dy,5,4,"O");R(1,6+dy,3,1,"O");R(2,1+dy,1,1,"H");R(1,2+dy,3,4,"H");R(1,3+dy,1,1,"C");
+    sx.drawImage(MOFF,Math.round(ebox.x-5),Math.round(hy+8),28,32);if(((t/200)|0)%2){rect(sx,ebox.x-4,hy+26,1,4,"C");rect(sx,ebox.x-7,hy+30,1,3,"C")}}
+  else{const b=Math.round(Math.sin(t/180)*1.5);R(2,0,9,11,"O");R(3,1,7,9,"R");R(6,2,1,5,"C");R(6,8,1,1,"C");R(4,11,5,2,"O");R(5,11,3,1,"R");sx.drawImage(MOFF,Math.round(hx-14),Math.round(hy-24+b),28,32)}}
+let hbNext=0;setInterval(()=>{const now=performance.now(),p=S.hand&&S.hand.length?pTotal():0,on=S.phase==="player"&&!S.puppetHand&&scr.hidden&&(p===19||p===20);stage.classList.toggle("heartbeat",!!on&&!reduce);stage.classList.toggle("hb20",on&&p===20);
+  if(musicEl&&!muted)musicEl.volume=on?SET.musVol*.4:SET.musVol;if(!on||now<hbNext)return;hbNext=now+(p===20?720:940);
+  tone(52,.14,"sine",-8,.12);setTimeout(()=>tone(46,.12,"sine",-8,.09),170);
+  if(!reduce)[$("pCards"),document.querySelector(".handzone>.who")].forEach(el=>el&&el.animate([{transform:"scale(1)"},{transform:"scale(1.035)",offset:.15},{transform:"scale(1)",offset:.32},{transform:"scale(1.02)",offset:.45},{transform:"scale(1)"}],{duration:520}))},60);
 function natural(){if(S.phase!=="player")return;jackpotUntil=performance.now()+1800;stamp("BLACKJACK","#f2c45a","win");flash("#f2c45a",.3);shake(2);coinFly(12);
   for(let i=0;i<5;i++)setTimeout(()=>burst(60+Math.random()*200,20,12,["G","y","V"],1.1,.12),i*160);[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.1,"square",0,.04),i*80));log("<b>Natural blackjack!</b> The machines go wild.")}
 function deathFx(){const e=S.enemy,r=SP[e.sp],cx=304-r[0].length,cy=132-r.length;e.dying=performance.now()+1000;frozenUntil=performance.now()+(reduce?0:180);
